@@ -36,4 +36,4 @@ jobs:
           ./scripts/cask.sh > "$RUNNER_TEMP/tap/Casks/twenty.rb"
           cd "$RUNNER_TEMP/tap"
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -am "twenty ${GITHUB_REF_NAME#v}" && git push
+            commit -am "Twenty ${GITHUB_REF_NAME#v}" && git push

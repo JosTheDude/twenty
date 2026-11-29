@@ -32,7 +32,7 @@ Every 20 minutes, look at something 20 feet away for 20 seconds.</p>
 With [Homebrew](https://brew.sh):
 
 ```sh
-brew install --cask josthedude/tap/twenty
+brew install --cask JosTheDude/tap/twenty
 ```
 
 Update later with `brew upgrade --cask twenty`.

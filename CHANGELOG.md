@@ -6,7 +6,7 @@ All notable changes to Twenty are documented here. This project uses [Semantic V
 
 - Sleep for 15 minutes to 2 hours from the arrow beside Pause; reminders resume on their own
 - The menu shows when a new version is out. Twenty asks GitHub once a day; turn it off in Settings or set `checkForUpdates`
-- Install and update with Homebrew: `brew install --cask josthedude/tap/twenty`
+- Install and update with Homebrew: `brew install --cask JosTheDude/tap/twenty`
 
 ## [1.5.0] - 2026-10-26
 

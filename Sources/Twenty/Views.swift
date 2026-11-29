@@ -61,28 +61,32 @@ struct MenuView: View {
             }
 
             HStack(spacing: 8) {
-                Button(model.sleepEnds != nil ? "Wake now" : model.paused ? "Resume" : "Pause") {
+                Menu {
+                    Section("Sleep for") {
+                        ForEach([15, 30, 60, 120], id: \.self) { minutes in
+                            Button(minutes < 60 ? "\(minutes) minutes" : "\(minutes / 60) hour\(minutes == 60 ? "" : "s")") {
+                                model.sleep(for: TimeInterval(minutes))
+                            }
+                        }
+                    }
+                    Divider()
+                    Button(model.paused ? "Resume reminders" : "Pause indefinitely") { model.togglePause() }
+                } label: {
+                    Text(model.sleepEnds != nil ? "Wake now" : model.paused ? "Resume" : "Pause")
+                } primaryAction: {
                     if model.sleepEnds != nil { model.wakeUp() } else { model.togglePause() }
                 }
+                    .menuStyle(.button)
                     .frame(maxWidth: .infinity)
                     .modifier(HoverLift())
+                    .help("Pause reminders, or use the arrow to sleep for a set time.")
                 Button("Break now") { model.startBreak() }
                     .frame(maxWidth: .infinity)
                     .disabled(model.breakEnds != nil)
                     .modifier(HoverLift())
             }
             .controlSize(.large)
-
-            Menu {
-                ForEach([15, 30, 60, 120], id: \.self) { minutes in
-                    Button(minutes < 60 ? "\(minutes) minutes" : "\(minutes / 60) hour\(minutes == 60 ? "" : "s")") {
-                        model.sleep(for: TimeInterval(minutes))
-                    }
-                }
-            } label: {
-                Label(model.sleepEnds != nil ? "Change sleep duration" : "Sleep for…", systemImage: "moon.zzz")
-            }
-            .help("Silence reminders for a while, then start a fresh break interval. Your streak stays intact.")
+            .buttonBorderShape(.capsule)
 
             HStack {
                 Label {

@@ -21,7 +21,7 @@ Every 20 minutes, look at something 20 feet away for 20 seconds.</p>
 - **Heads-up before a break.** A small pill appears under the menu bar shortly before a break. It never takes focus or blocks clicks, and plays a soft sound and posts a notification so you notice it.
 - **Holds breaks during calls.** If your camera or microphone is in use, the break waits until you're done. No permissions needed: Twenty only checks whether a device is busy and never reads audio or video.
 - **Streaks.** Each break you finish adds one to your streak. Skipping a break resets it.
-- **Sleep while you focus.** Choose **Sleep for…** in the menu for 15 minutes, 30 minutes, 1 hour, or 2 hours without reminders, sounds, or edge glow. Twenty resumes with a fresh break interval automatically, even if your screen sleeps in between. Choose **Wake now** to resume early. Your streak stays intact; **Pause** still waits for you to resume manually.
+- **Sleep while you focus.** Use the arrow beside **Pause** to sleep for 15 minutes, 30 minutes, 1 hour, or 2 hours without reminders, sounds, or edge glow. Twenty resumes with a fresh break interval automatically, even if your screen sleeps in between. Choose **Wake now** to resume early. Your streak stays intact; clicking **Pause** still waits for you to resume manually.
 - **Smart reset.** No breaks while your screen is off or nobody has touched the keyboard or mouse all interval, so streaks only count real breaks. After your screen wakes, the timer starts a fresh interval.
 - **Lightweight.** No dependencies, no Dock icon, no network access. It uses one-shot timers, so it does nothing between breaks.
 - **Manageable.** Every setting can be set or locked with a configuration profile.

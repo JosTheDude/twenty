@@ -21,3 +21,15 @@ GITHUB_CLIENT_ID = "Ov23likygALPg6qJZyLE"
 # Each request does a few ms of work (HMAC, JSON); waiting on GitHub doesn't count as CPU time.
 [limits]
 cpu_ms = 50
+
+[placement]
+mode = "smart"
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+
+[observability.traces]
+enabled = true

@@ -1,0 +1,23 @@
+# The twenty.barnav.pizza site. Static files in ./public are served directly; anything else
+# (sign-in, /api/me, /download) runs src/worker.js. Deploy from this folder with `bunx wrangler deploy`.
+# Secrets (set once): `bunx wrangler secret put GITHUB_CLIENT_SECRET` and `... SESSION_SECRET`.
+name = "twenty-site"
+main = "src/worker.js"
+account_id = "fe9365fb49da1479cbc12c421b319302" # Jos (Cloudflare), owns barnav.pizza
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+
+[[routes]]
+pattern = "twenty.barnav.pizza"
+custom_domain = true
+
+[vars]
+OWNER = "JosTheDude"
+GITHUB_CLIENT_ID = "Ov23likygALPg6qJZyLE"
+
+
+# Each request does a few ms of work (HMAC, JSON); waiting on GitHub doesn't count as CPU time.
+[limits]
+cpu_ms = 50

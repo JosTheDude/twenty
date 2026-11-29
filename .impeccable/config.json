@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "web/public/index.html"
+        ],
+        "createdAt": "2026-11-29T14:32:03.568Z",
+        "reason": "Claude: intentional macOS window/menu mockups (stage, settings window, research sheet) nest by design"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "web/public/index.html"
+        ],
+        "createdAt": "2026-11-29T14:32:03.589Z",
+        "reason": "Claude: desktop wallpaper in the Mac stage mock and soft hero backdrop echo the app icon"
+      }
+    ]
+  }
+}

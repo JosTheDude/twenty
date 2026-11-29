@@ -1,0 +1,1428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twenty · Rest your eyes every twenty minutes</title>
+<meta name="description" content="A tiny macOS menu bar app for the 20-20-20 rule. Every 20 minutes, look at something 20 feet away for 20 seconds.">
+<meta property="og:title" content="Twenty">
+<meta property="og:description" content="A tiny macOS menu bar app for the 20-20-20 rule.">
+<meta property="og:image" content="https://twenty.barnav.pizza/icon.png">
+<meta property="og:url" content="https://twenty.barnav.pizza">
+<!-- The site has its own light and dark themes: tell Dark Reader not to repaint it, and the browser to use matching scrollbars and form controls. -->
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --text: #1d1d1f;
+  --text-2: #6e6e73;
+  --text-3: #6f6f74;
+  --line: rgba(0, 0, 0, .08);
+  --ink: #1d1d1f;
+  --ink-text: #ffffff;
+  --accent: #0a7aff;
+  --teal: #1fa5a0;
+  --glow: 31, 165, 160;
+  --bar: rgba(246, 246, 248, .72);
+  --menu: rgba(244, 244, 247, .82);
+  --menu-hover: #0064d2;
+  --window: #ececec;
+  --group: #ffffff;
+  --group-line: rgba(0, 0, 0, .07);
+  --shadow-window: 0 0 0 .5px rgba(0, 0, 0, .14), 0 24px 70px -10px rgba(0, 0, 0, .25), 0 10px 24px -8px rgba(0, 0, 0, .12);
+  --shadow-card: 0 0 0 .5px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -12px rgba(0, 0, 0, .1);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --glow-w: 160px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(.34, 1.36, .5, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0e12;
+    --surface: #16191e;
+    --text: #f5f5f7;
+    --text-2: #a1a1a6;
+    --text-3: #8e8e93;
+    --line: rgba(255, 255, 255, .09);
+    --ink: #f5f5f7;
+    --ink-text: #0c0e12;
+    --accent: #3b9bff;
+    --teal: #6fe0da;
+    --glow: 140, 240, 235;
+    --bar: rgba(22, 24, 28, .66);
+    --menu: rgba(38, 40, 46, .82);
+    --window: #1f2125;
+    --group: #2a2c31;
+    --group-line: rgba(255, 255, 255, .07);
+    --shadow-window: 0 0 0 .5px rgba(255, 255, 255, .12), 0 24px 70px -10px rgba(0, 0, 0, .7), 0 10px 24px -8px rgba(0, 0, 0, .5);
+    --shadow-card: 0 0 0 .5px rgba(255, 255, 255, .08), 0 12px 32px -12px rgba(0, 0, 0, .6);
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 56px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; border-radius: 8px; }
+svg { display: block; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ───────── Menu bar ───────── */
+.menubar {
+  position: fixed; top: 0; left: 50%; z-index: 50;
+  width: 100%; height: 30px; padding: 0 10px;
+  display: flex; align-items: center; gap: 2px;
+  background: var(--bar); color: var(--text);
+  -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: 0 .5px 0 var(--line);
+  font-size: 13px; user-select: none;
+  transform: translateX(-50%);
+  --morph: cubic-bezier(.32, 1.22, .48, 1);
+  transition: width .6s var(--morph), height .5s var(--morph), top .5s var(--morph), border-radius .5s var(--morph), padding .5s var(--morph), background .35s ease, color .3s ease, box-shadow .4s ease;
+}
+/* Scrolled: the menu bar folds into a dynamic island */
+.menubar.island {
+  top: 10px; width: var(--iw, 520px); height: 38px; padding: 0 8px; border-radius: 19px;
+  background: rgba(10, 10, 12, .9); color: #f5f5f7;
+  box-shadow: 0 0 0 .5px rgba(255, 255, 255, .1), 0 12px 32px -8px rgba(0, 0, 0, .45);
+}
+.menubar.island .mb-item { border-radius: 99px; height: 26px; }
+.menubar.island .mb-item:hover, .menubar.island .mb-item[aria-expanded="true"] { background: rgba(255, 255, 255, .13); }
+.mb-collapse { max-width: 140px; overflow: hidden; transition: max-width .5s var(--ease), opacity .25s ease, padding .5s var(--ease); }
+.menubar.island .mb-collapse { max-width: 0; opacity: 0; padding-inline: 0; }
+.mb-date { display: inline-block; vertical-align: bottom; padding-right: 6px; }
+body.has-island .pill { top: 58px; }
+body.has-island .notif { top: 58px; }
+.mb-item { height: 22px; padding: 0 9px; border-radius: 5px; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: background .15s, border-radius .4s, height .4s; }
+.mb-item:hover, .mb-item[aria-expanded="true"] { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.mb-app { font-weight: 700; }
+.mb-app img { width: 16px; height: 16px; border-radius: 4px; }
+.mb-spacer { flex: 1; }
+.mb-eye { padding: 0 8px; }
+.mb-eye svg { width: 20px; height: 15px; }
+.mb-eye .closed, .mb-eye.is-paused .open { display: none; }
+.mb-eye.is-paused .closed { display: block; }
+.mb-time { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .mb-link, .mb-date { display: none; } }
+
+/* Popover: mirrors MenuView */
+.popover {
+  position: fixed; top: 34px; right: 74px; z-index: 60; width: 248px; padding: 16px;
+  background: var(--menu);
+  -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
+  border-radius: 12px; box-shadow: var(--shadow-window);
+  transform-origin: top right;
+  opacity: 0; transform: scale(.96) translateY(-4px); pointer-events: none;
+  transition: opacity .14s ease, transform .2s var(--ease);
+}
+.popover.open { opacity: 1; transform: none; pointer-events: auto; }
+@media (max-width: 640px) { .popover { right: 8px; } }
+.pv-label { font-size: 12.5px; color: var(--text-2); }
+.pv-time { font: 500 34px/1.15 var(--rounded); font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.pv-time.dim { color: var(--text-2); }
+.pv-buttons { display: flex; gap: 8px; margin: 14px 0; position: relative; }
+.capsule {
+  flex: 1; height: 28px; border-radius: 99px; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .25), 0 0 0 .5px var(--line);
+  transition: transform .15s var(--spring), background .15s;
+}
+.capsule:hover { transform: scale(1.04); background: color-mix(in srgb, var(--text) 13%, transparent); }
+.capsule:disabled { opacity: .45; transform: none; cursor: default; }
+.split { padding: 0; overflow: hidden; }
+.split > button { height: 100%; display: flex; align-items: center; justify-content: center; }
+.split .main { flex: 1; }
+.split .arrow { width: 24px; border-left: .5px solid var(--line); }
+.dropdown {
+  position: absolute; top: 32px; left: 0; z-index: 2; min-width: 180px; padding: 5px;
+  background: var(--menu); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px);
+  border-radius: 9px; box-shadow: var(--shadow-window); font-size: 13px;
+  display: none;
+}
+.dropdown.open { display: block; animation: pop .14s var(--ease); }
+.dropdown .head { padding: 3px 10px 2px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.dropdown button { display: block; width: 100%; text-align: left; padding: 3px 10px; border-radius: 5px; }
+.dropdown button:hover { background: var(--menu-hover); color: #fff; }
+.dropdown hr, .popover hr { border: 0; border-top: .5px solid var(--line); margin: 5px 4px; }
+.popover hr { margin: 12px 0; }
+.pv-streak { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pv-streak span { display: flex; align-items: center; gap: 6px; }
+.pv-streak svg { width: 13px; height: 13px; color: var(--text-3); }
+.pv-streak .lit svg { color: #ff9f0a; }
+.pv-foot { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); }
+.pv-foot button { transition: transform .15s var(--spring), color .15s; }
+.pv-foot button:hover { color: var(--text); transform: scale(1.06); }
+@keyframes pop { from { opacity: 0; transform: scale(.97); } }
+
+/* Heads-up pill, notification, edge glow, break overlay (the real thing, on this page) */
+.pill {
+  position: fixed; top: 38px; left: 50%; z-index: 70;
+  height: 32px; padding: 0 16px; border-radius: 99px;
+  display: flex; align-items: center; gap: 7px;
+  font: 500 13px var(--font); font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .92);
+  background: rgba(20, 22, 26, .82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: 0 0 0 .5px rgba(255, 255, 255, .12), 0 10px 30px rgba(0, 0, 0, .25);
+  transform: translate(-50%, -60px); opacity: 0; pointer-events: none;
+  transition: transform .45s var(--spring), opacity .25s;
+}
+.pill.show { transform: translate(-50%, 0); opacity: 1; }
+.pill svg { width: 16px; height: 12px; }
+.pill .flame { width: 13px; height: 13px; color: #ff9f0a; }
+
+.notif {
+  position: fixed; top: 40px; right: 12px; z-index: 70; width: 340px; max-width: calc(100vw - 24px);
+  padding: 12px 14px; border-radius: 16px; display: flex; gap: 10px; align-items: center;
+  background: var(--menu); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
+  box-shadow: var(--shadow-window); font-size: 13px; line-height: 1.35; text-align: left;
+  transform: translateX(calc(100% + 24px)); transition: transform .5s var(--spring);
+}
+.notif.show { transform: none; }
+.notif img { width: 36px; height: 36px; border-radius: 8px; }
+.notif b { font-weight: 600; }
+.notif small { margin-left: auto; align-self: flex-start; color: var(--text-3); font-size: 12px; }
+
+.glow { position: fixed; top: 0; bottom: 0; z-index: 65; width: min(var(--glow-w), 30vw); pointer-events: none; opacity: 0; transition: opacity .4s; }
+.glow.l { left: 0; background: linear-gradient(90deg, rgba(var(--glow), .45), transparent); }
+.glow.r { right: 0; background: linear-gradient(270deg, rgba(var(--glow), .45), transparent); }
+.glow.show { opacity: 1; animation: pulse .75s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: .2; } to { opacity: 1; } }
+
+.overlay {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center; text-align: center; color: #fff;
+  background: rgba(0, 0, 0, .3);
+  -webkit-backdrop-filter: blur(40px) saturate(150%); backdrop-filter: blur(40px) saturate(150%);
+  opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s;
+}
+.overlay.show { opacity: 1; visibility: visible; transition: opacity .35s; }
+.ov-inner { display: flex; flex-direction: column; align-items: center; gap: 32px; transform: scale(1.08); opacity: 0; transition: transform .6s var(--spring), opacity .4s; }
+.overlay.show .ov-inner { transform: none; opacity: 1; }
+.ring { position: relative; width: 112px; height: 112px; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg) scaleY(-1); }
+.ring circle { fill: none; stroke-width: 3; stroke-linecap: round; }
+.ring .bg { stroke: rgba(255, 255, 255, .12); }
+.ring .fg { stroke: #fff; stroke-dasharray: 342.4; stroke-dashoffset: 0; }
+.ring.run .fg { animation: drain var(--dur, 20s) linear forwards; }
+@keyframes drain { to { stroke-dashoffset: 342.4; } }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 300 40px var(--rounded); font-variant-numeric: tabular-nums; }
+.ov-title { font: 600 36px/1.1 var(--rounded); margin: 0 0 10px; letter-spacing: -.3px; }
+.ov-sub { font-size: 17px; color: rgba(255, 255, 255, .6); margin: 0; }
+.ov-actions { display: flex; gap: 20px; justify-content: center; font-size: 13px; font-weight: 500; }
+.ov-actions button { color: rgba(255, 255, 255, .6); transition: color .15s, transform .15s var(--spring); }
+.ov-actions button:hover, .ov-actions button:focus-visible { color: #fff; transform: scale(1.06); }
+.ov-actions kbd { font: inherit; font-size: 11px; opacity: .7; margin-left: 4px; }
+.ov-warn { font-size: 11px; color: rgba(255, 255, 255, .5); margin-top: 6px; min-height: 16px; }
+
+/* ───────── Hero ───────── */
+.hero { padding: 120px 20px 40px; text-align: center; position: relative; }
+.hero::before {
+  content: ""; position: absolute; inset: -30px 0 auto; height: 620px; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40% 50% at 30% 30%, rgba(var(--glow), .16), transparent 70%),
+    radial-gradient(35% 45% at 72% 20%, rgba(10, 122, 255, .1), transparent 70%);
+}
+.app-icon { width: 128px; height: 128px; margin: 0 auto 26px; filter: drop-shadow(0 18px 30px rgba(15, 40, 60, .3)); will-change: transform; -webkit-tap-highlight-color: transparent; }
+.hero h1 { font: 700 clamp(48px, 9vw, 84px)/1 var(--font); letter-spacing: -.045em; margin: 0 0 18px; }
+.hero .lede { font-size: clamp(19px, 2.6vw, 23px); line-height: 1.35; color: var(--text-2); max-width: 620px; margin: 0 auto; letter-spacing: -.01em; }
+.hero .lede b { color: var(--text); font-weight: 600; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 34px 0 14px; }
+.btn {
+  height: 46px; padding: 0 22px; border-radius: 99px; display: inline-flex; align-items: center; gap: 8px;
+  font-size: 15px; font-weight: 600; letter-spacing: -.01em;
+  transition: transform .3s var(--spring), translate .5s cubic-bezier(.22, 1, .36, 1), box-shadow .2s, background .2s;
+}
+.btn:hover { transform: translateY(-1px) scale(1.02); }
+.btn:active { transform: scale(.98); }
+.btn-ink { background: var(--ink); color: var(--ink-text); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .15); }
+.btn-soft { background: var(--surface); box-shadow: var(--shadow-card); }
+.btn svg { width: 16px; height: 16px; }
+.btn .price { opacity: .55; font-weight: 500; }
+.fine { font-size: 13px; color: var(--text-3); }
+
+/* Stage: a tiny Mac showing the break cycle */
+.stage-wrap { margin: 56px auto 0; max-width: 940px; }
+.stage {
+  container-type: inline-size; position: relative; aspect-ratio: 16 / 10; overflow: hidden;
+  border-radius: 14px; box-shadow: var(--shadow-window), 0 0 0 8px color-mix(in srgb, var(--text) 6%, transparent);
+  background:
+    radial-gradient(60% 80% at 15% 85%, #1b6b78 0%, transparent 60%),
+    radial-gradient(55% 70% at 85% 15%, #3a4f8f 0%, transparent 60%),
+    radial-gradient(50% 60% at 60% 70%, #0f3d4a 0%, transparent 70%),
+    linear-gradient(160deg, #10263a, #0a1622);
+  text-align: left; user-select: none;
+}
+.s-bar { position: absolute; inset: 0 0 auto; height: 3.2cqw; display: flex; align-items: center; gap: 1.6cqw; padding: 0 1.4cqw; font-size: 1.35cqw; color: #fff; background: rgba(0, 0, 0, .22); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.s-bar b { font-weight: 700; }
+.s-bar .r { margin-left: auto; display: flex; align-items: center; gap: 1.6cqw; }
+.s-bar svg { width: 2cqw; height: 1.5cqw; }
+.s-win { position: absolute; left: 12%; top: 13%; width: 62%; height: 70%; border-radius: 1.2cqw; overflow: hidden; background: #1c1f24; box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .08); transition: filter .6s; }
+.s-win header { height: 3.6cqw; display: flex; align-items: center; gap: .7cqw; padding: 0 1.3cqw; background: #25282e; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.s-win header i { width: 1.05cqw; height: 1.05cqw; border-radius: 50%; background: #ff5f57; }
+.s-win header i:nth-child(2) { background: #febc2e; }
+.s-win header i:nth-child(3) { background: #28c840; }
+.s-win header span { margin: 0 auto; font-size: 1.2cqw; color: rgba(255, 255, 255, .45); transform: translateX(-2cqw); }
+.s-code { padding: 2cqw 2.4cqw; display: grid; gap: 1.1cqw; }
+.s-code i { display: block; height: 1cqw; border-radius: 1cqw; background: rgba(255, 255, 255, .1); }
+.s-code i.k { background: rgba(255, 121, 198, .45); }
+.s-code i.s { background: rgba(126, 231, 135, .4); }
+.s-code i.f { background: rgba(121, 192, 255, .45); }
+.s-note { position: absolute; right: 6%; top: 24%; width: 22%; height: 34%; border-radius: 1.2cqw; background: rgba(255, 236, 160, .92); box-shadow: 0 2cqw 4cqw rgba(0, 0, 0, .35); padding: 1.6cqw; display: grid; gap: .9cqw; align-content: start; transform: rotate(2deg); }
+.s-note i { display: block; height: .8cqw; border-radius: 1cqw; background: rgba(90, 70, 0, .22); }
+.s-pill { position: absolute; top: 4.4cqw; left: 50%; height: 3.4cqw; padding: 0 1.8cqw; border-radius: 9cqw; display: flex; align-items: center; gap: .8cqw; font-size: 1.4cqw; font-weight: 500; color: rgba(255, 255, 255, .92); background: rgba(15, 17, 20, .85); box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 1cqw 3cqw rgba(0, 0, 0, .3); transform: translate(-50%, -8cqw); transition: transform .5s var(--spring); white-space: nowrap; }
+.s-pill svg { width: 1.8cqw; height: 1.35cqw; }
+.s-pill .flame { width: 1.5cqw; height: 1.5cqw; color: #ff9f0a; }
+.s-glow { position: absolute; top: 0; bottom: 0; width: 14cqw; opacity: 0; pointer-events: none; }
+.s-glow.l { left: 0; background: linear-gradient(90deg, rgba(255, 255, 255, .42), transparent); }
+.s-glow.r { right: 0; background: linear-gradient(270deg, rgba(255, 255, 255, .42), transparent); }
+.s-break { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #fff; background: rgba(0, 0, 0, .3); -webkit-backdrop-filter: blur(2.6cqw) saturate(140%); backdrop-filter: blur(2.6cqw) saturate(140%); opacity: 0; transition: opacity .5s; }
+.s-break > div { display: flex; flex-direction: column; align-items: center; gap: 2.6cqw; transform: scale(1.08); transition: transform .6s var(--spring); }
+.s-ring { position: relative; width: 9cqw; height: 9cqw; }
+.s-ring svg { position: absolute; inset: 0; transform: rotate(-90deg) scaleY(-1); }
+.s-ring circle { fill: none; stroke-width: 3; stroke-linecap: round; }
+.s-ring .bg { stroke: rgba(255, 255, 255, .14); }
+.s-ring .fg { stroke: #fff; stroke-dasharray: 342.4; stroke-dashoffset: 0; }
+.s-ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 300 3.3cqw var(--rounded); font-variant-numeric: tabular-nums; }
+.s-break .h { font: 600 3cqw/1.1 var(--rounded); margin: 0 0 .8cqw; }
+.s-break p { font-size: 1.45cqw; margin: 0; color: rgba(255, 255, 255, .6); }
+.s-break small { display: flex; gap: 1.8cqw; justify-content: center; font-size: 1.15cqw; font-weight: 500; color: rgba(255, 255, 255, .45); }
+
+.stage[data-state="headsup"] .s-pill, .stage[data-state="glow"] .s-pill, .stage[data-state="done"] .s-pill { transform: translate(-50%, 0); }
+.stage[data-state="glow"] .s-glow { animation: pulse .75s ease-in-out infinite alternate; }
+.stage[data-state="break"] .s-break { opacity: 1; }
+.stage[data-state="break"] .s-break > div { transform: none; }
+.stage[data-state="break"] .s-ring .fg { animation: drain-s 4.2s linear forwards; }
+@keyframes drain-s { to { stroke-dashoffset: 68.5; } }
+
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; }
+.step { position: relative; overflow: hidden; text-align: left; padding: 12px 14px 14px; border-radius: 12px; color: var(--text-3); transition: background .2s, color .2s; }
+.step:hover { background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text-2); }
+.step b { display: block; font-size: 14px; font-weight: 600; color: inherit; }
+.step span { font-size: 12.5px; line-height: 1.35; display: block; margin-top: 2px; }
+.step::after { content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 2px; border-radius: 2px; background: var(--line); }
+.step i { position: absolute; left: 14px; right: 14px; top: 0; height: 2px; border-radius: 2px; background: var(--text); transform: scaleX(0); transform-origin: left; z-index: 1; }
+.step.on { color: var(--text); }
+.step.on span { color: var(--text-2); }
+.step.on i { animation: fill var(--d) linear forwards; }
+@keyframes fill { to { transform: scaleX(1); } }
+@media (max-width: 640px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+
+/* ───────── Sections ───────── */
+section.wrap { padding-top: 120px; }
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--teal); letter-spacing: .02em; margin: 0 0 10px; }
+.h2 { font: 700 clamp(34px, 5.4vw, 52px)/1.05 var(--font); letter-spacing: -.04em; margin: 0 0 16px; }
+.sub { font-size: 19px; line-height: 1.45; color: var(--text-2); max-width: 560px; margin: 0; letter-spacing: -.01em; }
+.center { text-align: center; }
+.center .sub { margin: 0 auto; }
+
+.bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 44px; }
+.card { grid-column: span 2; background: var(--surface); border-radius: 22px; box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; overflow: hidden; transition: transform .35s var(--ease), box-shadow .35s; }
+.card:hover { transform: translateY(-3px); }
+.card.w3 { grid-column: span 3; }
+.card.w4 { grid-column: span 4; }
+.card h3 { font-size: 17px; font-weight: 600; letter-spacing: -.015em; margin: 0 0 6px; }
+.card p { font-size: 14.5px; line-height: 1.45; color: var(--text-2); margin: 0; }
+.card .viz { flex: 1; min-height: 132px; display: grid; place-items: center; margin-bottom: 20px; border-radius: 14px; background: color-mix(in srgb, var(--text) 3.5%, transparent); position: relative; overflow: hidden; }
+@media (max-width: 860px) { .card, .card.w3, .card.w4 { grid-column: span 3; } }
+@media (max-width: 600px) { .bento { grid-template-columns: 1fr; } .card, .card.w3, .card.w4 { grid-column: auto; } }
+
+.mini-pill { height: 30px; padding: 0 14px; border-radius: 99px; display: inline-flex; align-items: center; gap: 7px; background: rgba(20, 22, 26, .88); color: rgba(255, 255, 255, .92); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .35); }
+.mini-pill svg { width: 15px; height: 11px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #30d158; }
+.cam { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.cam .call { display: flex; gap: 6px; }
+.cam .call i { width: 46px; height: 34px; border-radius: 8px; background: linear-gradient(135deg, color-mix(in srgb, var(--teal) 50%, transparent), color-mix(in srgb, var(--accent) 35%, transparent)); }
+.cam small { font-size: 12px; color: var(--text-2); }
+.streak-big { text-align: center; }
+.streak-big .n { font: 600 56px/1 var(--rounded); font-variant-numeric: tabular-nums; letter-spacing: -1px; display: flex; align-items: center; gap: 10px; justify-content: center; }
+.streak-big .n svg { width: 34px; height: 34px; color: #ff9f0a; }
+.streak-big small { display: block; margin-top: 8px; font-size: 12.5px; color: var(--text-2); }
+.bump { animation: bump .6s var(--spring); }
+@keyframes bump { 40% { transform: scale(1.18); } }
+.mini-menu { width: 196px; padding: 5px; border-radius: 10px; background: var(--menu); box-shadow: var(--shadow-window); font-size: 13px; text-align: left; }
+.mini-menu .head { padding: 2px 10px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.mini-menu div { padding: 3px 10px; border-radius: 5px; }
+.mini-menu div.hl { background: var(--menu-hover); color: #fff; }
+.mini-menu hr { border: 0; border-top: .5px solid var(--line); margin: 5px 4px; }
+.zero { display: flex; gap: 22px; }
+.zero div { text-align: center; }
+.zero b { display: block; font: 600 40px/1 var(--rounded); letter-spacing: -1px; }
+.zero span { font-size: 12px; color: var(--text-2); }
+.code { margin: 0; width: 100%; padding: 18px 20px; font: 12.5px/1.65 var(--mono); color: var(--text-2); text-align: left; white-space: pre; overflow-x: auto; }
+.code .t { color: #c2410c; }
+.code .v { color: var(--teal); }
+@media (prefers-color-scheme: dark) { .code .t { color: #ff9f7a; } }
+.moon { display: flex; align-items: center; gap: 16px; color: var(--text-2); font-size: 12.5px; }
+.moon .scr { width: 92px; height: 60px; border-radius: 8px; background: #0a0c10; display: grid; place-items: center; box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 12%, transparent); }
+.moon .scr svg { width: 22px; height: 22px; color: rgba(255, 255, 255, .5); }
+
+/* Settings window: mirrors SettingsView */
+.settings-row { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-top: 10px; }
+@media (max-width: 860px) { .settings-row { grid-template-columns: 1fr; gap: 36px; } }
+.window { background: var(--window); border-radius: 12px; box-shadow: var(--shadow-window); overflow: hidden; max-width: 440px; width: 100%; margin: 0 auto; transform-origin: 50% 100%; transition: transform .45s var(--ease), opacity .35s; }
+.window.closed { transform: scale(.4) translateY(40%); opacity: 0; pointer-events: none; }
+.titlebar { height: 38px; display: flex; align-items: center; padding: 0 13px; gap: 8px; position: relative; font-size: 13px; font-weight: 600; }
+.lights { display: flex; gap: 8px; }
+.lights button { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .15); display: grid; place-items: center; }
+.lights button:nth-child(2) { background: #febc2e; }
+.lights button:nth-child(3) { background: #28c840; }
+.lights svg { width: 6px; height: 6px; opacity: 0; color: rgba(0, 0, 0, .55); }
+.lights:hover svg { opacity: 1; }
+.titlebar span { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; }
+.form { padding: 4px 18px 18px; max-height: 560px; overflow: auto; }
+.group-h { font-size: 13px; font-weight: 600; margin: 14px 0 7px 10px; }
+.group { background: var(--group); border-radius: 9px; box-shadow: 0 0 0 .5px var(--group-line); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; padding: 7px 10px; font-size: 13px; }
+.row + .row { border-top: .5px solid var(--group-line); }
+.foot { font-size: 12px; color: var(--text-2); margin: 7px 10px 0; line-height: 1.4; }
+.popup { position: relative; display: flex; align-items: center; color: var(--text-2); }
+.popup select { appearance: none; -webkit-appearance: none; font: inherit; color: inherit; background: none; border: 0; padding: 3px 20px 3px 6px; text-align: right; cursor: pointer; border-radius: 5px; direction: rtl; }
+.popup select:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.popup select:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.popup option { direction: ltr; color: initial; }
+.popup svg { position: absolute; right: 4px; width: 9px; height: 13px; pointer-events: none; }
+.switch { position: relative; width: 32px; height: 19px; flex: none; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch i { position: absolute; inset: 0; border-radius: 99px; background: color-mix(in srgb, var(--text) 15%, transparent); transition: background .2s; pointer-events: none; }
+.switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 0 0 .5px rgba(0, 0, 0, .05); transition: transform .25s var(--spring); }
+.switch input:checked + i { background: var(--accent); }
+.switch input:checked + i::after { transform: translateX(13px); }
+.switch input:focus-visible + i { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; }
+.reopen { display: none; margin: 0 auto; }
+.window.closed + .reopen { display: inline-flex; }
+.win-stack { display: grid; place-items: center; }
+.win-stack > * { grid-area: 1 / 1; }
+.checks { list-style: none; padding: 0; margin: 26px 0 30px; display: grid; gap: 12px; }
+.checks li { display: flex; gap: 10px; color: var(--text-2); font-size: 15px; }
+.checks svg { width: 18px; height: 18px; flex: none; color: var(--teal); margin-top: 2px; }
+
+/* ───────── Pricing ───────── */
+.prices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 760px; margin: 44px auto 0; }
+@media (max-width: 640px) { .prices { grid-template-columns: 1fr; } }
+.price-card { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow-card); padding: 30px; text-align: left; display: flex; flex-direction: column; }
+.price-card .amt { font: 700 48px/1 var(--font); letter-spacing: -.04em; margin: 4px 0 6px; }
+.price-card .amt small { font-size: 16px; font-weight: 500; color: var(--text-3); letter-spacing: 0; margin-left: 6px; }
+.price-card h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-2); }
+.price-card p { color: var(--text-2); font-size: 14.5px; margin: 0 0 24px; flex: 1; }
+.price-card .btn { justify-content: center; width: 100%; }
+.price-card.feature { background: linear-gradient(160deg, #15304a, #0c1a28); color: #fff; box-shadow: var(--shadow-window); }
+.price-card.feature h3, .price-card.feature p { color: rgba(255, 255, 255, .65); }
+.price-card.feature .amt small { color: rgba(255, 255, 255, .45); }
+.price-card.feature .btn { background: #fff; color: #0c1a28; }
+.unlock { max-width: 760px; margin: 16px auto 0; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease); }
+.unlock.show { grid-template-rows: 1fr; }
+.unlock:not(.show) { margin-top: 0; }
+.unlock > div { overflow: hidden; }
+.unlock-card { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow-card); padding: 26px 30px; margin: 2px; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; text-align: left; }
+.unlock-card img { width: 56px; height: 56px; }
+.unlock-card h3 { margin: 0; font-size: 17px; }
+.unlock-card p { margin: 2px 0 0; font-size: 13.5px; color: var(--text-2); }
+.unlock-card ol { margin: 0; padding: 0 0 0 20px; color: var(--text-2); font-size: 14px; display: grid; gap: 8px; }
+.unlock-card .pane { grid-column: 1 / -1; border-top: .5px solid var(--line); padding-top: 18px; display: grid; gap: 16px; justify-items: start; animation: fade .3s ease; }
+.unlock-card .pane[hidden] { display: none; }
+.unlock-card .pane > p { margin: 0; font-size: 14px; }
+.unlock-card .pane .cmd { width: 100%; }
+.unlock-card code { font: 13px var(--mono); }
+.seg { display: inline-flex; padding: 2px; border-radius: 9px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.seg button { padding: 4px 14px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--text-2); transition: background .2s, color .2s, box-shadow .2s; }
+.seg button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .15), 0 0 0 .5px var(--line); }
+.verify { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; padding: 16px 20px; border-radius: 16px; background: color-mix(in srgb, var(--text) 4%, transparent); }
+.verify[hidden] { display: none; }
+.verify p { margin: 0; font-size: 14px; color: var(--text-2); }
+.verify .btn { height: 38px; font-size: 14px; }
+.cmd { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 8px 8px 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--text) 5%, transparent); font: 12.5px var(--mono); color: var(--text); overflow-x: auto; }
+.cmd code { flex: 1; white-space: nowrap; }
+.cmd button { flex: none; font: 600 12px var(--font); padding: 4px 10px; border-radius: 6px; background: var(--surface); box-shadow: var(--shadow-card); }
+@media (max-width: 640px) { .unlock-card { grid-template-columns: auto 1fr; } .unlock-card .seg { grid-column: 1 / -1; justify-self: start; } }
+
+/* FAQ */
+.faq { max-width: 680px; margin: 40px auto 0; }
+.faq details { border-bottom: .5px solid var(--line); }
+.faq summary { list-style: none; cursor: pointer; padding: 18px 2px; font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary svg { width: 12px; height: 12px; color: var(--text-3); transition: transform .25s var(--ease); flex: none; }
+.faq details[open] summary svg { transform: rotate(90deg); }
+.faq p { margin: -6px 2px 18px; color: var(--text-2); font-size: 15px; }
+.faq code { font: 13px var(--mono); }
+
+footer.wrap { padding-top: 120px; padding-bottom: 50px; text-align: center; color: var(--text-3); font-size: 13px; }
+footer img { width: 44px; height: 44px; margin: 0 auto 14px; }
+footer nav { display: flex; gap: 18px; justify-content: center; margin-top: 8px; }
+footer a:hover { color: var(--text); }
+
+/* ───────── Playful bits ───────── */
+.app-icon { display: block; padding: 0; border-radius: 30px; cursor: pointer; }
+.app-icon:focus-visible { outline-offset: 6px; border-radius: 32px; }
+.app-icon svg { width: 128px; height: 128px; overflow: visible; }
+.ic-eye { filter: drop-shadow(0 0 1px #7ff5ec) drop-shadow(0 0 5px rgba(95, 230, 220, .55)); }
+.ic-lid { transform-box: fill-box; transform-origin: center; transition: transform .11s cubic-bezier(.4, 0, .2, 1); }
+.app-icon.blink .ic-lid { transform: scaleY(.08); }
+
+.mb-get {
+  height: 22px; padding: 0 8px 0 12px; margin-left: 6px; border-radius: 99px;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12.5px; font-weight: 650; color: #3b2700; white-space: nowrap;
+  /* A soft band of light drifts across the gold */
+  background: linear-gradient(105deg, #f2b630 0%, #ffd866 35%, #fff0bf 50%, #ffd866 65%, #f2b630 100%) 0 0 / 300% 100%;
+  animation: tint 4.5s ease-in-out infinite;
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .7), 0 0 0 .5px rgba(150, 95, 0, .35), 0 2px 6px -2px rgba(0, 0, 0, .3);
+  transition: transform .3s var(--spring), filter .2s, height .4s var(--ease), padding .4s var(--ease);
+}
+@keyframes tint { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+.mb-get svg { width: 10px; height: 10px; transition: transform .3s var(--spring); }
+.mb-get:hover { transform: scale(1.05); filter: brightness(1.05); }
+.mb-get:hover svg { transform: translateX(2px); }
+.mb-get:active { transform: scale(.97); }
+.menubar.island .mb-get { height: 26px; padding: 0 10px 0 14px; margin-left: 4px; }
+.btn-gold { color: #3b2700; background: linear-gradient(180deg, #ffe08a, #f2b630); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 .5px rgba(150, 95, 0, .35), 0 10px 24px -10px rgba(0, 0, 0, .35); }
+.sheet.buy { width: min(780px, calc(100vw - 24px)); }
+.buy .sheet-body { text-align: center; }
+.buy .sheet-body > p { margin-bottom: 0; }
+.buy .prices { margin-top: 24px; }
+.buy .price-card { padding: 26px; }
+.buy .price-card h3 { margin: 0; }
+.buy .price-card.feature { box-shadow: var(--shadow-card); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 6px 0 12px; margin-bottom: 22px;
+  border-radius: 99px; font-size: 13px; font-weight: 500; color: var(--text);
+  background: var(--surface); box-shadow: var(--shadow-card);
+  transition: transform .25s var(--spring), box-shadow .25s;
+}
+.badge:hover { transform: translateY(-1px); }
+.badge > svg { width: 15px; height: 15px; color: var(--teal); }
+.badge span { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px 0 10px; margin-left: 4px; border-radius: 99px; color: var(--text-2); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.badge span svg { width: 11px; height: 11px; transition: transform .25s var(--spring); }
+.badge:hover span svg { transform: translateX(2px); }
+@media (max-width: 480px) { .badge span { display: none; } .badge { padding-right: 12px; } }
+.rule { font: inherit; color: var(--text); font-weight: 600; background-image: linear-gradient(currentColor, currentColor); background-size: 100% 1.5px; background-position: 0 100%; background-repeat: no-repeat; padding-bottom: 1px; transition: background-size .3s var(--ease), color .2s; }
+.rule:hover { color: var(--teal); background-size: 0 1.5px; background-position: 100% 100%; }
+
+.blobs { position: absolute; top: 0; left: 50%; width: 100vw; height: 640px; transform: translateX(-50%); pointer-events: none; z-index: 2; }
+.blob { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); pointer-events: auto; touch-action: none; cursor: grab; will-change: transform; }
+.blob.grab { cursor: grabbing; }
+.blob .body {
+  position: absolute; inset: 0; border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .7), transparent 32%), linear-gradient(150deg, var(--c1), var(--c2));
+  box-shadow: inset -6px -8px 16px rgba(0, 0, 0, .14), inset 4px 5px 10px rgba(255, 255, 255, .3), 0 14px 26px -12px var(--c2);
+  animation: morph 6s ease-in-out infinite alternate; animation-delay: var(--d);
+}
+@keyframes morph {
+  33% { border-radius: 58% 42% 46% 54% / 44% 58% 42% 56%; }
+  66% { border-radius: 42% 58% 60% 40% / 56% 40% 60% 44%; }
+  100% { border-radius: 52% 48% 40% 60% / 48% 56% 44% 52%; }
+}
+.blob .eyes { position: absolute; left: 50%; top: 40%; display: flex; gap: calc(var(--s) * .12); transform: translate(-50%, -50%); }
+.blob .eyes i { position: relative; width: calc(var(--s) * .2); height: calc(var(--s) * .24); border-radius: 50%; background: #fff; transition: transform .08s; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.blob .eyes b { position: absolute; left: 50%; top: 50%; width: 52%; height: 46%; margin: -23% 0 0 -26%; border-radius: 50%; background: #1d1d1f; }
+.blob.blink .eyes i, .blob.grab .eyes i { transform: scaleY(.15); }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 44px; text-align: left; }
+@media (max-width: 760px) { .stats { grid-template-columns: 1fr; } }
+.stat { padding: 26px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 6px; text-align: left; transition: transform .35s var(--ease); }
+.stat:hover { transform: translateY(-3px); }
+.stat b { font: 700 46px/1 var(--font); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.stat > span { font-size: 15px; color: var(--text-2); line-height: 1.4; }
+.stat small { margin-top: 10px; font-size: 12px; color: var(--text-3); }
+.stat:hover small { color: var(--teal); }
+
+.card, .stat { position: relative; }
+.card::after, .stat::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(var(--glow), .09), transparent 60%); }
+.card:hover::after, .stat:hover::after { opacity: 1; }
+
+footer .me { color: var(--text-2); background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-position: 0 100%; background-repeat: no-repeat; transition: background-size .3s var(--ease), color .2s; }
+footer .me:hover { color: var(--text); background-size: 100% 1px; }
+
+/* Research sheet */
+.sheet { width: min(620px, calc(100vw - 24px)); max-height: min(780px, calc(100dvh - 48px)); padding: 0; border: 0; border-radius: 14px; background: var(--window); color: var(--text); box-shadow: var(--shadow-window); overflow: hidden; }
+.sheet[open] { display: flex; flex-direction: column; animation: sheet-in .45s var(--spring); }
+.sheet::backdrop { background: rgba(0, 0, 0, .28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fade .3s; }
+@keyframes sheet-in { from { opacity: 0; transform: scale(.94) translateY(12px); } }
+@keyframes fade { from { opacity: 0; } }
+.sheet .titlebar { flex: none; border-bottom: .5px solid var(--line); }
+.sheet-body { overflow: auto; padding: 26px 30px 30px; font-size: 15px; line-height: 1.55; }
+.sheet-body h2 { font: 700 28px/1.15 var(--font); letter-spacing: -.03em; margin: 0 0 10px; }
+.sheet-body h3 { font-size: 15px; margin: 24px 0 6px; }
+.sheet-body p { margin: 0 0 10px; color: var(--text-2); }
+.sheet-body p b { color: var(--text); font-weight: 600; }
+.sheet-body sup a { color: var(--teal); font-weight: 600; padding: 0 1px; }
+.rule-visual { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 6px; }
+.rule-visual div { padding: 14px; border-radius: 12px; background: var(--group); box-shadow: 0 0 0 .5px var(--group-line); }
+.rule-visual b { display: block; font: 600 28px/1 var(--rounded); letter-spacing: -.5px; }
+.rule-visual span { font-size: 12.5px; color: var(--text-2); }
+.refs { margin: 8px 0 0; padding-left: 22px; font-size: 13px; color: var(--text-2); display: grid; gap: 8px; }
+.refs li:target, .refs li.hl { color: var(--text); }
+.refs li.hl { animation: hl 1.6s var(--ease); border-radius: 6px; }
+@keyframes hl { 0%, 40% { background: color-mix(in srgb, var(--teal) 18%, transparent); } }
+.refs a { color: var(--accent); word-break: break-word; }
+
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .ring.run .fg { animation-duration: var(--dur, 20s) !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- The app's menu bar mark (Views.swift → menuBarIcon), converted to SVG coordinates -->
+  <symbol id="eye" viewBox="0 -1 20 16"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M.8 7C6-.2 14-.2 19.2 7 14 14.2 6 14.2.8 7Z"/><path d="M10 3.9A3.1 3.1 0 1 1 7.32 8.55"/><circle cx="10" cy="7" r=".9"/></g></symbol>
+  <symbol id="eye-closed" viewBox="0 -1 20 16"><path d="M19.2 7C14 14.2 6 14.2.8 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="flame" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c.6 3.4-1.2 5.3-2.9 7.1C7.5 10.8 6 12.4 6 15a6 6 0 0 0 12 0c0-2.3-1-4.2-2.2-5.6-.3 1.4-1 2.6-2.2 3.3.4-3.9-.9-7.6-1.6-10.7Z"/></symbol>
+  <symbol id="chev" viewBox="0 0 9 13"><path d="M1.5 4.5 4.5 1.5l3 3M1.5 8.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="check" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".15"/><path d="m6 10.2 2.7 2.6L14 7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- Menu bar -->
+<header class="menubar">
+  <a class="mb-item mb-app" href="#top"><img src="icon.png" alt="">Twenty</a>
+  <a class="mb-item mb-link" href="#why">Why</a>
+  <a class="mb-item mb-link" href="#features">Features</a>
+  <a class="mb-item mb-link" href="#settings">Settings</a>
+  <a class="mb-item mb-link mb-collapse" href="https://github.com/JosTheDude/twenty">GitHub</a>
+  <span class="mb-spacer"></span>
+  <button class="mb-item mb-eye" id="eyeBtn" aria-label="Twenty menu" aria-haspopup="true" aria-expanded="false">
+    <svg class="open"><use href="#eye"/></svg><svg class="closed"><use href="#eye-closed"/></svg>
+  </button>
+  <span class="mb-item mb-time"><span class="mb-date mb-collapse" id="mbDate"></span><span id="mbTime"></span></span>
+  <button class="mb-get" data-get>Get Twenty<svg viewBox="0 0 10 10"><path d="M2 5h6M5.5 2.5 8 5 5.5 7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</header>
+
+<div class="popover" id="popover" role="dialog" aria-label="Twenty">
+  <div class="pv-label" id="pvLabel">Next break in</div>
+  <div class="pv-time" id="pvTime">20:00</div>
+  <div class="pv-buttons">
+    <div class="capsule split">
+      <button class="main" id="pauseBtn">Pause</button>
+      <button class="arrow" id="sleepArrow" aria-label="Sleep options" aria-haspopup="true"><svg width="9" height="6" viewBox="0 0 9 6"><path d="m1 1 3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <button class="capsule" id="breakNowBtn">Break now</button>
+    <div class="dropdown" id="sleepMenu" role="menu">
+      <div class="head">Sleep for</div>
+      <button role="menuitem" data-sleep="15">15 minutes</button>
+      <button role="menuitem" data-sleep="30">30 minutes</button>
+      <button role="menuitem" data-sleep="60">1 hour</button>
+      <button role="menuitem" data-sleep="120">2 hours</button>
+      <hr>
+      <button role="menuitem" id="pauseForever">Pause indefinitely</button>
+    </div>
+  </div>
+  <div class="pv-streak">
+    <span id="pvStreak"><svg><use href="#flame"/></svg><span>0 in a row</span></span>
+    <span style="color:var(--text-2)" id="pvBest">Best 0</span>
+  </div>
+  <hr>
+  <div class="pv-foot">
+    <button id="pvSettings">Settings…</button>
+    <button id="pvQuit">Quit</button>
+  </div>
+</div>
+
+<div class="pill" id="pill" aria-live="polite"></div>
+<button class="notif" id="notif" aria-live="polite"><img src="icon.png" alt=""><div><b>Twenty</b><br><span id="notifText">Eye break in 1 minute</span></div><small>now</small></button>
+<div class="glow l"></div><div class="glow r"></div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Eye break">
+  <div class="ov-inner">
+    <div class="ring" id="ring">
+      <svg viewBox="0 0 112 112"><circle class="bg" cx="56" cy="56" r="54.5"/><circle class="fg" cx="56" cy="56" r="54.5"/></svg>
+      <b id="ringNum">20</b>
+    </div>
+    <div>
+      <h2 class="ov-title">Look away</h2>
+      <p class="ov-sub">Rest your eyes on something 20 feet away.</p>
+    </div>
+    <div>
+      <div class="ov-actions">
+        <button id="snoozeBtn">Snooze 5 min</button>
+        <button id="skipBtn">Skip <kbd>esc</kbd></button>
+      </div>
+      <div class="ov-warn" id="ovWarn"></div>
+    </div>
+  </div>
+</div>
+
+<main id="top">
+  <!-- Hero -->
+  <div class="hero wrap">
+    <div class="blobs" id="blobs" aria-hidden="true"></div>
+    <!-- Live version of the app icon: the pupil follows the pointer and it blinks -->
+    <button class="app-icon" id="appIcon" aria-label="Twenty app icon. Click to blink.">
+      <svg viewBox="0 0 128 128" width="128" height="128">
+        <defs>
+          <linearGradient id="ig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26455f"/><stop offset="1" stop-color="#0c1925"/></linearGradient>
+          <radialGradient id="ih" cx=".5" cy=".45" r=".55"><stop offset="0" stop-color="#2fb7ad" stop-opacity=".22"/><stop offset="1" stop-color="#2fb7ad" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect x="2" y="2" width="124" height="124" rx="28" fill="url(#ig)"/>
+        <rect x="2" y="2" width="124" height="124" rx="28" fill="url(#ih)"/>
+        <rect x="2.5" y="2.5" width="123" height="123" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".08"/>
+        <g class="ic-eye" transform="translate(64 64) scale(4) translate(-10 -7)" fill="none" stroke="#d4fffb" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <g class="ic-lid"><path d="M.8 7C6-.2 14-.2 19.2 7 14 14.2 6 14.2.8 7Z"/>
+            <g class="ic-pupil"><path d="M10 3.9A3.1 3.1 0 1 1 7.32 8.55"/><circle cx="10" cy="7" r=".9"/></g>
+          </g>
+        </g>
+      </svg>
+    </button>
+    <button class="badge" data-sci><svg viewBox="0 0 16 16"><path d="M8 1.5 2.5 3.8v3.6c0 3.3 2.3 6.1 5.5 7.1 3.2-1 5.5-3.8 5.5-7.1V3.8Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m5.6 8 1.7 1.7 3.2-3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Recommended by eye doctors<span>See the research<svg viewBox="0 0 12 12"><path d="m4.5 2.5 3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+    <h1>Twenty</h1>
+    <p class="lede">Screens strain your eyes. Eye doctors recommend the <button class="rule" data-sci>20-20-20 rule</button>: every <b>20 minutes</b>, look at something <b>20 feet</b> away for <b>20 seconds</b>. Twenty makes it a habit, from your menu bar.</p>
+    <div class="cta">
+      <button class="btn btn-ink" data-get>
+        <svg viewBox="0 0 16 16"><path d="M8 2v8.5m0 0 3.5-3.5M8 10.5 4.5 7M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Get Twenty <span class="price">$3 or a follow</span>
+      </button>
+      <button class="btn btn-soft" id="tryBtn">
+        <svg viewBox="0 0 16 16"><use href="#eye"/></svg>
+        Try a break
+      </button>
+    </div>
+    <p class="fine">macOS 14 Sonoma or later · Apple silicon &amp; Intel · Version 1.5</p>
+
+    <div class="stage-wrap">
+      <div class="stage" id="stage" data-state="work" aria-label="Twenty on a Mac: heads-up, edge glow, break, streak" role="img">
+        <div class="s-bar"><b>Xcode</b><span>File</span><span>Edit</span><span>View</span><span class="r"><svg><use href="#eye"/></svg><span>Sun 9:41 AM</span></span></div>
+        <div class="s-win">
+          <header><i></i><i></i><i></i><span>Model.swift</span></header>
+          <div class="s-code">
+            <i class="k" style="width:22%"></i><i style="width:64%;margin-left:4%"></i><i class="f" style="width:48%;margin-left:4%"></i><i class="s" style="width:38%;margin-left:8%"></i><i style="width:56%;margin-left:8%"></i><i class="k" style="width:18%;margin-left:4%"></i><i style="width:8%"></i><i class="f" style="width:44%"></i><i style="width:70%;margin-left:4%"></i><i class="s" style="width:30%;margin-left:4%"></i><i style="width:10%"></i>
+          </div>
+        </div>
+        <div class="s-note"><i style="width:70%"></i><i></i><i style="width:85%"></i><i style="width:50%"></i></div>
+        <div class="s-glow l"></div><div class="s-glow r"></div>
+        <div class="s-pill" id="sPill"><svg><use href="#eye"/></svg><span>Eye break in 1:00</span></div>
+        <div class="s-break">
+          <div>
+            <div class="s-ring"><svg viewBox="0 0 112 112"><circle class="bg" cx="56" cy="56" r="54.5"/><circle class="fg" cx="56" cy="56" r="54.5"/></svg><b id="sNum">20</b></div>
+            <div><div class="h">Look away</div><p>Rest your eyes on something 20 feet away.</p></div>
+            <small><span>Snooze 5 min</span><span>Skip</span></small>
+          </div>
+        </div>
+      </div>
+      <div class="steps" id="steps">
+        <button class="step" data-i="1"><i></i><b>Heads-up</b><span>A quiet pill drops in a minute before.</span></button>
+        <button class="step" data-i="2"><i></i><b>Edge glow</b><span>The screen edges pulse in the last seconds.</span></button>
+        <button class="step" data-i="3"><i></i><b>Break</b><span>Everything blurs. Look away for 20 seconds.</span></button>
+        <button class="step" data-i="4"><i></i><b>Streak</b><span>Each finished break adds one.</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Why: the pitch -->
+  <section id="why" class="wrap center">
+    <div class="reveal">
+      <p class="eyebrow">Why it works</p>
+      <h2 class="h2">Your eyes weren't built for screens.</h2>
+      <p class="sub">Up close, the muscle that focuses your eyes never gets to relax, and you barely blink. A short look into the distance resets both.</p>
+    </div>
+    <div class="stats">
+      <button class="stat reveal" data-sci="3"><b><span data-count="5">0</span>×</b><span>fewer blinks while you work at a screen</span><small>Patel et al., 1991</small></button>
+      <button class="stat reveal" data-sci="4"><b><span data-count="50">0</span>%+</b><span>of computer users may have digital eye strain</span><small>Sheppard &amp; Wolffsohn, 2018</small></button>
+      <button class="stat reveal" data-sci="5"><b><span data-count="2">0</span> weeks</b><span>of 20-20-20 reminders reduced eye strain and dry eye symptoms</span><small>Talens-Estarelles et al., 2023</small></button>
+    </div>
+    <button class="btn btn-soft reveal" data-sci style="margin-top:28px">Read the research<svg viewBox="0 0 12 12" style="width:12px;height:12px"><path d="m4.5 2.5 3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="wrap">
+    <div class="center reveal">
+      <p class="eyebrow">Gentle by design</p>
+      <h2 class="h2">Knows when to wait.</h2>
+      <p class="sub">Twenty stays out of the way until it matters, and never interrupts what can't be interrupted.</p>
+    </div>
+    <div class="bento">
+      <article class="card w4 reveal">
+        <div class="viz"><div class="cam"><div class="call"><i></i><i></i><i></i></div><div class="mini-pill"><span class="dot"></span>Break waits until your call ends</div></div></div>
+        <h3>Holds breaks during calls</h3>
+        <p>If your camera or microphone is in use, the break waits until you're done. No permissions needed: Twenty only checks whether a device is busy and never reads audio or video.</p>
+      </article>
+      <article class="card reveal">
+        <div class="viz"><div class="streak-big"><div class="n" id="bigStreak"><svg><use href="#flame"/></svg><span>0</span></div><small id="bigBest">Finish a break to start</small></div></div>
+        <h3>Streaks</h3>
+        <p>Each break you finish adds one. Skipping resets it; snoozing doesn't.</p>
+      </article>
+      <article class="card reveal">
+        <div class="viz"><div class="mini-menu"><div class="head">Sleep for</div><div>15 minutes</div><div class="hl">30 minutes</div><div>1 hour</div><div>2 hours</div><hr><div>Pause indefinitely</div></div></div>
+        <h3>Sleep while you focus</h3>
+        <p>Silence reminders for a set time. Twenty wakes up on its own with a fresh interval.</p>
+      </article>
+      <article class="card reveal">
+        <div class="viz"><div class="mini-pill"><svg><use href="#eye"/></svg>Look away · 0:20</div></div>
+        <h3>Quiet during video</h3>
+        <p>While a video plays, the break becomes a small countdown that never covers the picture.</p>
+      </article>
+      <article class="card reveal">
+        <div class="viz"><div class="moon"><div class="scr"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></div><span>Screen off?<br>No break, no penalty.</span></div></div>
+        <h3>Smart reset</h3>
+        <p>No breaks while your screen is off or you're away, so streaks only count real ones.</p>
+      </article>
+      <article class="card w3 reveal">
+        <div class="viz"><div class="zero"><div><b>0</b><span>dependencies</span></div><div><b>0</b><span>tracking</span></div><div><b>0</b><span>Dock icons</span></div></div></div>
+        <h3>Featherweight</h3>
+        <p>One-shot timers and Core Animation mean it does nothing between breaks. Native SwiftUI, universal binary.</p>
+      </article>
+      <article class="card w3 reveal">
+        <div class="viz"><pre class="code"><span class="t">&lt;key&gt;</span>PayloadType<span class="t">&lt;/key&gt;</span>
+<span class="t">&lt;string&gt;</span><span class="v">io.github.josthedude.Twenty</span><span class="t">&lt;/string&gt;</span>
+<span class="t">&lt;key&gt;</span>workMinutes<span class="t">&lt;/key&gt;</span><span class="t">&lt;real&gt;</span><span class="v">30</span><span class="t">&lt;/real&gt;</span>
+<span class="t">&lt;key&gt;</span>holdInCalls<span class="t">&lt;/key&gt;</span><span class="t">&lt;true/&gt;</span></pre></div>
+        <h3>Ready for your fleet</h3>
+        <p>Every setting can be set or locked with a configuration profile from Jamf, Kandji, Intune or Mosyle.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settings" class="wrap">
+    <div class="settings-row">
+      <div class="reveal">
+        <p class="eyebrow">Make it yours</p>
+        <h2 class="h2">Twenty minutes is just the default.</h2>
+        <p class="sub">Change anything. These settings are live: they drive the menu bar up top, and the next break you try.</p>
+        <ul class="checks">
+          <li><svg><use href="#check"/></svg>Custom intervals, break lengths and snooze times</li>
+          <li><svg><use href="#check"/></svg>Heads-up sound, notification, and edge glow you can tune or turn off</li>
+          <li><svg><use href="#check"/></svg>Opens at login and lives only in your menu bar</li>
+        </ul>
+        <button class="btn btn-ink" id="tryBtn2"><svg viewBox="0 0 16 16"><use href="#eye"/></svg>Try these settings</button>
+      </div>
+      <div class="win-stack reveal">
+        <div class="window" id="settingsWin">
+          <div class="titlebar">
+            <div class="lights">
+              <button aria-label="Close" data-close><svg viewBox="0 0 6 6"><path d="m1 1 4 4M5 1 1 5" stroke="currentColor" stroke-width="1.2"/></svg></button>
+              <button aria-label="Minimize" data-close><svg viewBox="0 0 6 6"><path d="M.5 3h5" stroke="currentColor" stroke-width="1.2"/></svg></button>
+              <button aria-label="Zoom" tabindex="-1"><svg viewBox="0 0 6 6"><path d="M1 1h2.6L1 3.6Zm4 4H2.4L5 2.4Z" fill="currentColor"/></svg></button>
+            </div>
+            <span>Settings</span>
+          </div>
+          <div class="form">
+            <div class="group-h">Breaks</div>
+            <div class="group">
+              <label class="row">Break every<span class="popup"><select data-key="work"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option></select><svg><use href="#chev"/></svg></span></label>
+              <label class="row">Break length<span class="popup"><select data-key="rest"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select><svg><use href="#chev"/></svg></span></label>
+              <label class="row">Snooze for<span class="popup"><select data-key="snooze"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select><svg><use href="#chev"/></svg></span></label>
+              <label class="row">Chime when a break ends<span class="switch"><input type="checkbox" data-key="chime"><i></i></span></label>
+            </div>
+            <div class="group-h">Heads-up</div>
+            <div class="group">
+              <label class="row">Heads-up<span class="popup"><select data-key="warn"><option value="0">Off</option><option value="15">15 seconds before</option><option value="30">30 seconds before</option><option value="60">1 minute before</option><option value="120">2 minutes before</option></select><svg><use href="#chev"/></svg></span></label>
+            </div>
+            <div class="group-h">Edge glow</div>
+            <div class="group">
+              <label class="row">Edge glow<span class="popup"><select data-key="glow"><option value="0">Off</option><option value="3">3 seconds before</option><option value="5">5 seconds before</option><option value="8">8 seconds before</option><option value="15">15 seconds before</option></select><svg><use href="#chev"/></svg></span></label>
+              <label class="row">Edge glow size<span class="popup"><select data-key="glowWidth"><option value="80">Subtle</option><option value="160">Medium</option><option value="320">Bold</option></select><svg><use href="#chev"/></svg></span></label>
+            </div>
+            <p class="foot">The sides of the screen pulse softly in the last seconds before a break.</p>
+            <div class="group" style="margin-top:16px">
+              <label class="row">Hold breaks during calls<span class="switch"><input type="checkbox" data-key="holdInCalls"><i></i></span></label>
+              <label class="row">While video plays<span class="popup"><select data-key="video"><option value="break">Break as usual</option><option value="quiet">Quiet reminder</option><option value="hold">Hold the break</option></select><svg><use href="#chev"/></svg></span></label>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-soft reopen" id="reopen">Open Settings…</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="get" class="wrap center">
+    <div class="reveal">
+      <p class="eyebrow">Get Twenty</p>
+      <h2 class="h2">Three dollars. Or a follow.</h2>
+      <p class="sub">Your eyes are worth it either way. Pick whichever feels right, then download.</p>
+      <button class="btn btn-gold" data-get style="margin-top:30px">Get Twenty</button>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="wrap">
+    <h2 class="h2 center reveal">Questions</h2>
+    <div class="faq">
+      <details><summary>What is the 20-20-20 rule?<svg viewBox="0 0 12 12"><path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p>Staring at a screen up close keeps your eye muscles tensed. Every 20 minutes, looking at something about 20 feet (6 meters) away for 20 seconds lets them relax. It's a simple habit that eye doctors recommend for digital eye strain.</p></details>
+      <details><summary>Does Twenty watch my camera or mic?<svg viewBox="0 0 12 12"><path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p>No. It only asks macOS whether a camera or microphone is busy, which needs no permission. It never reads audio or video. The only network request Twenty makes is a once-a-day check for a new version on GitHub, which you can turn off in Settings.</p></details>
+      <details><summary>Why does macOS block the first launch?<svg viewBox="0 0 12 12"><path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p>Release builds aren't notarized by Apple yet. Click <b>Open Anyway</b> in Privacy &amp; Security once, or run <code>xattr -dr com.apple.quarantine /Applications/Twenty.app</code>. You can also build it yourself from source.</p></details>
+      <details><summary>Can I skip a break?<svg viewBox="0 0 12 12"><path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p>Always. Press <b>Esc</b> to skip, or snooze for a few minutes. Skipping resets your streak; snoozing keeps it.</p></details>
+      <details><summary>Can IT deploy it to a fleet?<svg viewBox="0 0 12 12"><path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p>Yes. Twenty reads settings from the <code>io.github.josthedude.Twenty</code> preferences domain, so any MDM can set or lock them with a Custom Settings payload. See the <a href="https://github.com/JosTheDude/twenty#deploying-to-a-fleet" style="text-decoration:underline">README</a>.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <img src="icon.png" alt="">
+  <div>Twenty. Made for tired eyes by <a class="me" href="https://barnav.pizza">Barnav</a>.</div>
+  <nav><a href="https://github.com/JosTheDude/twenty">Source</a><a href="https://github.com/JosTheDude/twenty/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/JosTheDude">GitHub</a></nav>
+</footer>
+
+<dialog class="sheet" id="sci" aria-labelledby="sciTitle">
+  <div class="titlebar">
+    <div class="lights">
+      <button aria-label="Close" data-sci-close><svg viewBox="0 0 6 6"><path d="m1 1 4 4M5 1 1 5" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button aria-label="Close" data-sci-close tabindex="-1"><svg viewBox="0 0 6 6"><path d="M.5 3h5" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button aria-hidden="true" tabindex="-1"><svg viewBox="0 0 6 6"><path d="M1 1h2.6L1 3.6Zm4 4H2.4L5 2.4Z" fill="currentColor"/></svg></button>
+    </div>
+    <span>The 20-20-20 rule</span>
+  </div>
+  <div class="sheet-body">
+    <h2 id="sciTitle">A simple habit, recommended by eye doctors.</h2>
+    <p>The American Academy of Ophthalmology and the American Optometric Association both suggest the 20-20-20 rule for screen users.<sup><a href="#ref1">1</a>,<a href="#ref2">2</a></sup></p>
+    <div class="rule-visual">
+      <div><b>20 min</b><span>of screen time, then</span></div>
+      <div><b>20 ft</b><span>look about 6 meters away</span></div>
+      <div><b>20 sec</b><span>long enough to relax</span></div>
+    </div>
+
+    <h3>What screens do to your eyes</h3>
+    <p><b>You focus up close for hours.</b> Holding focus on something near keeps the eye's focusing muscles working. Looking far away lets them relax.<sup><a href="#ref1">1</a></sup></p>
+    <p><b>You stop blinking.</b> In one lab study, people blinked about five times less while working at a screen, and longer gaps between blinks went with a less stable tear film.<sup><a href="#ref3">3</a></sup> That's the dry, gritty feeling at the end of the day.</p>
+    <p><b>It's common.</b> A review in <i>BMJ Open Ophthalmology</i> estimates that digital eye strain may affect 50% or more of computer users, and lists regular screen breaks as one way to manage it.<sup><a href="#ref4">4</a></sup></p>
+
+    <h3>Does the rule actually help?</h3>
+    <p>A 2023 study gave 29 computer users with eye strain software that reminded them to follow the 20-20-20 rule. After two weeks, they took more breaks, and their <b>digital eye strain and dry eye symptoms went down</b>.<sup><a href="#ref5">5</a></sup></p>
+    <p>One week after the reminders stopped, the improvement was gone. The habit only works while you keep doing it, which is exactly the part Twenty handles.</p>
+
+    <h3>References</h3>
+    <ol class="refs">
+      <li id="ref1">American Academy of Ophthalmology. <a href="https://www.aao.org/newsroom/news-releases/detail/protect-your-eyes-from-too-much-screen-time" target="_blank" rel="noopener">The American Academy of Ophthalmology offers tips to avoid dry, strained eyes</a>. News release.</li>
+      <li id="ref2">American Optometric Association. <a href="https://www.aoa.org/healthy-eyes/eye-and-vision-conditions/computer-vision-syndrome" target="_blank" rel="noopener">Computer vision syndrome</a>.</li>
+      <li id="ref3">Patel S, Henderson R, Bradley L, Galloway B, Hunter L. Effect of visual display unit use on blink rate and tear stability. <i>Optometry and Vision Science</i>. 1991;68(11):888–892. <a href="https://pubmed.ncbi.nlm.nih.gov/1766652/" target="_blank" rel="noopener">PubMed</a></li>
+      <li id="ref4">Sheppard AL, Wolffsohn JS. Digital eye strain: prevalence, measurement and amelioration. <i>BMJ Open Ophthalmology</i>. 2018;3(1):e000146. <a href="https://doi.org/10.1136/bmjophth-2018-000146" target="_blank" rel="noopener">doi:10.1136/bmjophth-2018-000146</a></li>
+      <li id="ref5">Talens-Estarelles C, et al. The effects of breaks on digital eye strain, dry eye and binocular vision: Testing the 20-20-20 rule. <i>Contact Lens and Anterior Eye</i>. 2023;46(2):101744. <a href="https://pubmed.ncbi.nlm.nih.gov/35963776/" target="_blank" rel="noopener">PubMed</a></li>
+    </ol>
+  </div>
+</dialog>
+
+<dialog class="sheet buy" id="buy" aria-labelledby="buyTitle">
+  <div class="titlebar">
+    <div class="lights">
+      <button aria-label="Close" data-buy-close><svg viewBox="0 0 6 6"><path d="m1 1 4 4M5 1 1 5" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button aria-label="Close" data-buy-close tabindex="-1"><svg viewBox="0 0 6 6"><path d="M.5 3h5" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button aria-hidden="true" tabindex="-1"><svg viewBox="0 0 6 6"><path d="M1 1h2.6L1 3.6Zm4 4H2.4L5 2.4Z" fill="currentColor"/></svg></button>
+    </div>
+    <span>Get Twenty</span>
+  </div>
+  <div class="sheet-body">
+    <h2 id="buyTitle">Three dollars. Or a follow.</h2>
+    <p>Pick one, then confirm with GitHub to unlock the download.</p>
+    <div class="prices">
+      <div class="price-card feature">
+        <h3>Support it</h3>
+        <div class="amt">$3<small>once</small></div>
+        <p>Buy me a slice. It keeps Twenty updated, and you get every future version.</p>
+        <a class="btn" id="payBtn" target="_blank" rel="noopener">Pay $3</a>
+      </div>
+      <div class="price-card">
+        <h3>Spread it</h3>
+        <div class="amt">Free<small>with a follow</small></div>
+        <p>Follow me on GitHub. It costs nothing and helps more than you'd think.</p>
+        <a class="btn btn-ink" id="followBtn" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+          Follow on GitHub
+        </a>
+      </div>
+    </div>
+    <div class="verify" id="verify">
+      <p id="verifyMsg">Done? Confirm with GitHub to unlock the download.</p>
+      <a class="btn btn-soft" href="/auth/github" id="verifyBtn"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><span>Continue with GitHub</span></a>
+    </div>
+    <div class="unlock" id="unlock">
+      <div>
+        <div class="unlock-card">
+          <img src="icon.png" alt="">
+          <div><h3>Thank you. Here's Twenty.</h3><p id="whoami">Version 1.5 · Universal · macOS 14 or later</p></div>
+          <div class="seg" role="tablist" aria-label="Install method">
+            <button role="tab" aria-selected="true" data-tab="direct">Download</button>
+            <button role="tab" aria-selected="false" data-tab="brew">Homebrew</button>
+          </div>
+          <div class="pane" data-pane="direct" role="tabpanel">
+            <a class="btn btn-ink" id="dlBtn" href="/download"><svg viewBox="0 0 16 16"><path d="M8 2v8.5m0 0 3.5-3.5M8 10.5 4.5 7M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Download Twenty</a>
+            <ol>
+              <li>Unzip it and move <b>Twenty.app</b> to Applications.</li>
+              <li>Twenty isn't notarized yet, so open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>. Or run:
+                <div class="cmd"><code>xattr -dr com.apple.quarantine /Applications/Twenty.app</code><button>Copy</button></div>
+              </li>
+              <li>Look for the eye in your menu bar. That's it.</li>
+            </ol>
+          </div>
+          <div class="pane" data-pane="brew" role="tabpanel" hidden>
+            <p>One command installs it, and <code>brew upgrade</code> keeps it current. No Gatekeeper steps needed.</p>
+            <div class="cmd"><code>brew install --cask JosTheDude/tap/twenty</code><button>Copy</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+// Links you may want to change.
+const PAY_URL = "https://github.com/sponsors/JosTheDude";
+const FOLLOW_URL = "https://github.com/JosTheDude";
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("twenty." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("twenty." + k, JSON.stringify(v)); } catch {} },
+};
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+$("#payBtn").href = PAY_URL;
+$("#followBtn").href = FOLLOW_URL;
+
+// ── Settings (same keys and defaults as the app) ──
+const cfg = Object.assign({ work: 20, rest: 20, snooze: 5, warn: 60, glow: 8, glowWidth: 160, chime: true, holdInCalls: true, video: "quiet" }, store.get("cfg", {}));
+let streak = store.get("streak", 0), best = store.get("best", 0);
+
+// ── Timer model, a small port of Model.swift ──
+const S = { nextAt: Date.now() + cfg.work * 60e3, paused: null, sleepUntil: null, breakEnds: null, demo: false, notified: false };
+const remaining = () => S.paused ?? Math.max(0, S.nextAt - Date.now());
+const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const restart = () => { S.nextAt = Date.now() + cfg.work * 60e3; S.demo = false; S.notified = false; };
+
+function applyCfg() {
+  $$("[data-key]").forEach((el) => { if (el.type === "checkbox") el.checked = cfg[el.dataset.key]; else el.value = String(cfg[el.dataset.key]); });
+  document.documentElement.style.setProperty("--glow-w", cfg.glowWidth + "px");
+  $("#snoozeBtn").textContent = `Snooze ${cfg.snooze} min`;
+}
+$$("[data-key]").forEach((el) => el.addEventListener("change", () => {
+  const k = el.dataset.key;
+  cfg[k] = el.type === "checkbox" ? el.checked : isNaN(el.value) ? el.value : Number(el.value);
+  store.set("cfg", cfg);
+  applyCfg();
+  if (["work", "warn", "glow"].includes(k) && S.paused == null && !S.sleepUntil && !S.breakEnds) restart();
+}));
+applyCfg();
+
+// ── Sound: a soft two-note chime, synthesized ──
+let audio;
+function unlockAudio() { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} }
+function chime(notes = [1318.5, 1975.5]) {
+  if (!audio) return;
+  notes.forEach((f, i) => {
+    const t = audio.currentTime + i * 0.14, o = audio.createOscillator(), g = audio.createGain();
+    o.type = "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 1);
+  });
+}
+
+// ── Overlays ──
+const pill = $("#pill"), notif = $("#notif"), overlay = $("#overlay"), ring = $("#ring");
+let pillFlash = 0, notifTimer;
+const eyeSvg = '<svg><use href="#eye"/></svg>', flameSvg = '<svg class="flame"><use href="#flame"/></svg>';
+
+function setPill(html) { if (pill.innerHTML !== html) pill.innerHTML = html; pill.classList.add("show"); }
+function flashPill(html, ms = 2600) { pillFlash = Date.now() + ms; setPill(html); }
+function notify(text) {
+  $("#notifText").textContent = text;
+  notif.classList.add("show");
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => notif.classList.remove("show"), 4500);
+}
+notif.onclick = () => notif.classList.remove("show");
+
+let lastFocus;
+function startBreak() {
+  S.breakEnds = Date.now() + cfg.rest * 1000;
+  ring.style.setProperty("--dur", cfg.rest + "s");
+  ring.classList.remove("run"); void ring.offsetWidth; ring.classList.add("run");
+  $("#ringNum").textContent = cfg.rest;
+  $("#ovWarn").textContent = streak > 0 ? `Skipping ends your ${streak}-break streak` : "";
+  lastFocus = document.activeElement;
+  overlay.classList.add("show");
+  closePopover();
+  setTimeout(() => $("#skipBtn").focus({ preventScroll: true }), 50);
+}
+function endBreak(how) {
+  overlay.classList.remove("show");
+  S.breakEnds = null;
+  if (how === "done") {
+    streak++; best = Math.max(best, streak);
+    if (cfg.chime) chime();
+    flashPill(`${flameSvg}${streak} in a row`);
+    bumpStreak();
+  } else if (how === "skip") {
+    streak = 0;
+  }
+  store.set("streak", streak); store.set("best", best);
+  restart();
+  if (how === "snooze") S.nextAt = Date.now() + cfg.snooze * 60e3;
+  lastFocus?.focus?.({ preventScroll: true });
+  render();
+}
+$("#skipBtn").onclick = () => endBreak("skip");
+$("#snoozeBtn").onclick = () => endBreak("snooze");
+
+function tryBreak() {
+  unlockAudio();
+  S.paused = null; S.sleepUntil = null; S.demo = true; S.notified = false;
+  S.nextAt = Date.now() + 5200;
+}
+$("#tryBtn").onclick = tryBreak;
+$("#tryBtn2").onclick = tryBreak;
+
+// ── Menu bar popover ──
+const pop = $("#popover"), eyeBtn = $("#eyeBtn"), sleepMenu = $("#sleepMenu");
+function closePopover() { pop.classList.remove("open"); sleepMenu.classList.remove("open"); eyeBtn.setAttribute("aria-expanded", "false"); }
+eyeBtn.onclick = (e) => {
+  e.stopPropagation();
+  const open = !pop.classList.contains("open");
+  closePopover();
+  if (!open) return;
+  // Anchor under the eye, wherever the bar (or island) currently puts it
+  const r = eyeBtn.getBoundingClientRect();
+  pop.style.top = r.bottom + 8 + "px";
+  pop.style.right = Math.max(8, Math.min(innerWidth - 256, innerWidth - r.right - 60)) + "px";
+  pop.classList.add("open"); eyeBtn.setAttribute("aria-expanded", "true");
+};
+pop.onclick = (e) => { e.stopPropagation(); if (!e.target.closest("#sleepArrow, #sleepMenu")) sleepMenu.classList.remove("open"); };
+document.addEventListener("click", closePopover);
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (S.breakEnds) endBreak("skip"); else closePopover();
+});
+
+function togglePause() {
+  if (S.paused != null) { S.nextAt = Date.now() + S.paused; S.paused = null; }
+  else { S.paused = remaining(); S.demo = false; }
+}
+function wake() { S.sleepUntil = null; restart(); }
+$("#pauseBtn").onclick = () => { S.sleepUntil ? wake() : togglePause(); render(); };
+$("#sleepArrow").onclick = () => sleepMenu.classList.toggle("open");
+$("#pauseForever").onclick = () => { if (S.sleepUntil) wake(); togglePause(); sleepMenu.classList.remove("open"); render(); };
+$$("[data-sleep]").forEach((b) => b.onclick = () => { S.paused = null; S.demo = false; S.sleepUntil = Date.now() + b.dataset.sleep * 60e3; sleepMenu.classList.remove("open"); render(); });
+$("#breakNowBtn").onclick = () => { unlockAudio(); S.paused = null; S.sleepUntil = null; startBreak(); };
+$("#pvSettings").onclick = () => { closePopover(); $("#settingsWin").classList.remove("closed"); $("#settings").scrollIntoView(); };
+$("#pvQuit").onclick = () => { closePopover(); flashPill(`${eyeSvg}Nice try. Your eyes need this.`); };
+
+function bumpStreak() {
+  const n = $("#bigStreak");
+  n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump");
+}
+
+// ── Tick ──
+const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function render() {
+  const now = Date.now(), d = new Date();
+  $("#mbDate").textContent = `${days[d.getDay()]} ${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  $("#mbTime").textContent = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+
+  const pausedish = S.paused != null || S.sleepUntil;
+  $("#pvLabel").textContent = S.breakEnds ? "On a break" : S.sleepUntil ? "Sleeping · resumes in" : S.paused != null ? "Paused" : "Next break in";
+  const t = $("#pvTime");
+  t.textContent = S.sleepUntil ? clock(S.sleepUntil - now) : S.breakEnds ? clock(S.breakEnds - now) : clock(remaining());
+  t.classList.toggle("dim", S.paused != null);
+  $("#pauseBtn").textContent = S.sleepUntil ? "Wake now" : S.paused != null ? "Resume" : "Pause";
+  $("#pauseForever").textContent = S.paused != null ? "Resume reminders" : "Pause indefinitely";
+  $("#breakNowBtn").disabled = !!S.breakEnds;
+  eyeBtn.classList.toggle("is-paused", !!pausedish);
+
+  const ps = $("#pvStreak");
+  ps.classList.toggle("lit", streak > 0);
+  ps.lastElementChild.textContent = `${streak} in a row`;
+  $("#pvBest").textContent = `Best ${best}`;
+  $("#bigStreak span").textContent = streak;
+  $("#bigBest").textContent = streak || best ? `Best ${best}` : "Finish a break to start";
+}
+
+function tick() {
+  const now = Date.now();
+  if (S.sleepUntil && now >= S.sleepUntil) wake();
+  const active = !S.breakEnds && S.paused == null && !S.sleepUntil;
+  const r = remaining();
+  const warnAt = S.demo ? 6e3 : cfg.warn * 1e3;
+  const glowAt = (S.demo ? Math.min(cfg.glow, 3) : cfg.glow) * 1e3;
+  const warning = active && cfg.warn > 0 && r <= warnAt && r > 0;
+
+  if (warning) {
+    if (!S.notified) { S.notified = true; notify(S.demo ? "Eye break in 5 seconds" : `Eye break in ${cfg.warn >= 60 ? cfg.warn / 60 + " minute" + (cfg.warn > 60 ? "s" : "") : cfg.warn + " seconds"}`); chime([1760]); }
+    setPill(`${eyeSvg}Eye break in ${clock(r)}`);
+  } else if (now < pillFlash) {
+    // keep the flashed message
+  } else {
+    pill.classList.remove("show");
+  }
+  $$(".glow").forEach((g) => g.classList.toggle("show", active && cfg.glow > 0 && r <= glowAt && r > 0));
+  if (active && r <= 0) startBreak();
+  if (S.breakEnds) {
+    const b = S.breakEnds - now;
+    $("#ringNum").textContent = Math.max(0, Math.ceil(b / 1000));
+    if (b <= 0) endBreak("done");
+  }
+  render();
+}
+setInterval(tick, 250);
+tick();
+
+// ── Stage: loops the break cycle while visible ──
+const stage = $("#stage"), steps = [...$$(".step")];
+const scenes = [["work", 1800], ["headsup", 2600], ["glow", 2400], ["break", 4200], ["done", 2400]];
+let scene = 0, sceneTimer, numTimer, stageVisible = false;
+function playScene(i) {
+  clearTimeout(sceneTimer); clearInterval(numTimer);
+  scene = i;
+  const [name, ms] = scenes[i];
+  stage.dataset.state = name;
+  steps.forEach((s, j) => {
+    s.classList.toggle("on", j + 1 === i);
+    s.style.setProperty("--d", ms + "ms");
+    const bar = s.firstElementChild; bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "";
+  });
+  $("#sPill").innerHTML = name === "done" ? `${flameSvg}<span>${streak + 1} in a row</span>` : `${eyeSvg}<span>Eye break in ${name === "glow" ? "0:03" : "1:00"}</span>`;
+  if (name === "break") { let n = 20; $("#sNum").textContent = n; numTimer = setInterval(() => $("#sNum").textContent = --n, 1000); }
+  if (stageVisible) sceneTimer = setTimeout(() => playScene((i + 1) % scenes.length), ms);
+}
+steps.forEach((s) => s.onclick = () => playScene(+s.dataset.i));
+new IntersectionObserver(([e]) => {
+  stageVisible = e.isIntersecting;
+  if (stageVisible) playScene(scene); else { clearTimeout(sceneTimer); clearInterval(numTimer); }
+}, { threshold: 0.35 }).observe(stage);
+
+// ── Settings window traffic lights ──
+const win = $("#settingsWin");
+$$("[data-close]").forEach((b) => b.onclick = () => { win.classList.add("closed"); setTimeout(() => $("#reopen").focus(), 400); });
+$("#reopen").onclick = () => win.classList.remove("closed");
+
+$$(".cmd button").forEach((b) => b.onclick = async () => {
+  const code = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(code.textContent); b.textContent = "Copied"; }
+  catch { getSelection().selectAllChildren(code); b.textContent = "Press ⌘C"; }
+  setTimeout(() => b.textContent = "Copy", 1800);
+});
+
+const buy = $("#buy");
+$$("[data-get]").forEach((b) => b.addEventListener("click", () => { closePopover(); buy.showModal(); }));
+$$("[data-buy-close]").forEach((b) => b.onclick = () => buy.close());
+buy.addEventListener("click", (e) => { if (e.target === buy) buy.close(); });
+
+// ── Unlock only after GitHub confirms a follow or sponsorship (web/src/worker.js) ──
+const unlock = $("#unlock"), verifyRow = $("#verify"), verifyMsg = $("#verifyMsg");
+const auth = new URLSearchParams(location.search).get("auth");
+if (auth) {
+  history.replaceState(null, "", location.pathname);
+  buy.showModal();
+  if (auth === "failed") verifyMsg.textContent = "GitHub sign-in didn't finish. Give it another go.";
+  if (auth === "needed") verifyMsg.textContent = "Confirm with GitHub first, then the download unlocks.";
+}
+fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then((me) => {
+  if (!me?.login) return;
+  if (me.ok) {
+    verifyRow.hidden = true;
+    unlock.classList.add("show");
+    $("#whoami").textContent = `@${me.login} · Version 1.5 · macOS 14 or later`;
+  } else {
+    verifyMsg.textContent = `@${me.login} isn't following yet. Follow, then check again.`;
+    $("#verifyBtn span").textContent = "Check again";
+  }
+}).catch(() => {}); // static preview without the Worker: the button still works once deployed
+
+$$(".seg button").forEach((b) => b.onclick = () => {
+  $$(".seg button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  $$(".pane").forEach((p) => p.hidden = p.dataset.pane !== b.dataset.tab);
+});
+
+// ── Pointer, shared by the icon, blobs and spotlights ──
+const ptr = { x: innerWidth / 2, y: innerHeight / 3 };
+addEventListener("pointermove", (e) => { ptr.x = e.clientX; ptr.y = e.clientY; }, { passive: true });
+
+function boop(f = 520) {
+  if (!audio) return;
+  const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.9, t + 0.08);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.2);
+}
+
+// ── Live app icon: tilts, watches the pointer, blinks ──
+const icon = $("#appIcon"), pupil = icon.querySelector(".ic-pupil");
+function blink(el) { el.classList.add("blink"); setTimeout(() => el.classList.remove("blink"), 170); }
+icon.onclick = () => {
+  unlockAudio(); boop(700);
+  // Press, overshoot, settle: uses `scale` so it layers on top of the tilt
+  icon.animate([{ scale: 1 }, { scale: 0.9, offset: 0.25 }, { scale: 1.05, offset: 0.6 }, { scale: 1 }], { duration: 520, easing: "cubic-bezier(.22, 1, .36, 1)" });
+  setTimeout(() => blink(icon), 90);
+};
+(function idleBlink() { setTimeout(() => { if (!reduced) blink(icon); idleBlink(); }, 2800 + Math.random() * 4000); })();
+
+// ── Playable blobs: drag, flick, poke. They watch you too. ──
+const blobBox = $("#blobs"), blobs = [];
+const small = innerWidth < 700;
+const defs = (small
+  ? [[.12, .07, 46, "#8ff3e8", "#17a39b"], [.88, .1, 38, "#ffe08a", "#ff9f0a"]]
+  : [[.13, .3, 92, "#8ff3e8", "#17a39b"], [.86, .2, 64, "#a9c8ff", "#3a6fe0"], [.18, .78, 50, "#ffe08a", "#ff9f0a"], [.83, .7, 78, "#ecc8ff", "#9b5cf0"]]);
+defs.forEach(([hx, hy, s, c1, c2], i) => {
+  const el = document.createElement("div");
+  el.className = "blob";
+  el.style.cssText = `--s:${s}px;--c1:${c1};--c2:${c2};--d:${-i * 1.7}s`;
+  el.innerHTML = '<div class="body"></div><div class="eyes"><i><b></b></i><i><b></b></i></div>';
+  blobBox.append(el);
+  const b = { el, hx, hy, r: s / 2, x: 0, y: 0, vx: 0, vy: 0, drag: null, phase: i * 1.3, pupils: el.querySelectorAll(".eyes b") };
+  blobs.push(b);
+  el.addEventListener("pointerdown", (e) => {
+    unlockAudio();
+    el.setPointerCapture(e.pointerId); el.classList.add("grab");
+    b.drag = { dx: e.clientX - b.x, dy: e.clientY - b.y, sx: e.clientX, sy: e.clientY, moved: 0, lx: e.clientX, ly: e.clientY, t: performance.now() };
+  });
+  el.addEventListener("pointermove", (e) => {
+    const d = b.drag; if (!d) return;
+    const now = performance.now(), dt = Math.max(8, now - d.t);
+    b.vx = (e.clientX - d.lx) / dt * 16; b.vy = (e.clientY - d.ly) / dt * 16;
+    d.lx = e.clientX; d.ly = e.clientY; d.t = now;
+    d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.sx, e.clientY - d.sy));
+    b.x = e.clientX - d.dx; b.y = e.clientY - d.dy;
+  });
+  const release = () => {
+    if (!b.drag) return;
+    if (b.drag.moved < 5) { b.vy -= 10; b.vx += (Math.random() - 0.5) * 6; boop(380 + Math.random() * 300); }
+    b.drag = null; el.classList.remove("grab");
+  };
+  el.addEventListener("pointerup", release);
+  el.addEventListener("pointercancel", release);
+  (function idle() { setTimeout(() => { if (!reduced && !b.drag) blink(el); idle(); }, 2000 + Math.random() * 5000); })();
+});
+
+let boxRect = blobBox.getBoundingClientRect(), placed = false;
+const measure = () => { boxRect = blobBox.getBoundingClientRect(); };
+addEventListener("resize", measure);
+function blobStep(t) {
+  measure();
+  const W = boxRect.width, H = boxRect.height;
+  if (!placed) { blobs.forEach((b) => { b.x = b.hx * W; b.y = b.hy * H; }); placed = true; }
+  for (const b of blobs) {
+    if (b.drag) continue;
+    b.vx += (b.hx * W - b.x) * 0.004; b.vy += (b.hy * H - b.y) * 0.004;
+    b.vx *= 0.95; b.vy *= 0.95;
+    b.x += b.vx; b.y += b.vy;
+    if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.7; }
+    if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.7; }
+    if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy) * 0.7; }
+    if (b.y > H - b.r) { b.y = H - b.r; b.vy = -Math.abs(b.vy) * 0.7; }
+  }
+  // Soft collisions so they bump into each other
+  for (let i = 0; i < blobs.length; i++) for (let j = i + 1; j < blobs.length; j++) {
+    const a = blobs[i], c = blobs[j], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy) || 1, min = a.r + c.r;
+    if (d < min) {
+      const nx = dx / d, ny = dy / d, push = (min - d) / 2;
+      if (!a.drag) { a.x -= nx * push; a.y -= ny * push; a.vx -= nx * 1.2; a.vy -= ny * 1.2; }
+      if (!c.drag) { c.x += nx * push; c.y += ny * push; c.vx += nx * 1.2; c.vy += ny * 1.2; }
+    }
+  }
+  for (const b of blobs) {
+    const speed = Math.hypot(b.vx, b.vy), st = Math.min(0.3, speed / 45), ang = Math.atan2(b.vy, b.vx);
+    const fy = reduced || b.drag ? 0 : Math.sin(t / 1100 + b.phase) * 5;
+    b.el.style.transform = `translate(${b.x}px, ${b.y + fy}px) rotate(${ang}rad) scale(${1 + st}, ${1 - st}) rotate(${-ang}rad)`;
+    const ex = ptr.x - (boxRect.left + b.x), ey = ptr.y - (boxRect.top + b.y), el = Math.hypot(ex, ey) || 1, k = Math.min(1, el / 200) * b.r * 0.06;
+    b.pupils.forEach((p) => p.style.transform = `translate(${ex / el * k}px, ${ey / el * k}px)`);
+  }
+  // Icon pupil follows the pointer too (in icon units, ±1.1)
+  const ir = icon.getBoundingClientRect(), ix = ptr.x - (ir.left + ir.width / 2), iy = ptr.y - (ir.top + ir.height / 2), il = Math.hypot(ix, iy) || 1, ik = Math.min(1, il / 300) * 1.1;
+  // Ease toward the targets every frame so nothing snaps
+  const ease = (a, b) => a + (b - a) * 0.1;
+  sm.px = ease(sm.px, ix / il * ik); sm.py = ease(sm.py, iy / il * ik * 0.6);
+  pupil.style.transform = `translate(${sm.px}px, ${sm.py}px)`;
+  if (!reduced && ptr.y < 700) { sm.ry = ease(sm.ry, (ptr.x / innerWidth - 0.5) * 14); sm.rx = ease(sm.rx, -(ptr.y / innerHeight - 0.5) * 14); }
+  icon.style.transform = `perspective(600px) rotateY(${sm.ry}deg) rotateX(${sm.rx}deg)`;
+  if (heroVisible) requestAnimationFrame(blobStep); else blobRunning = false;
+}
+let heroVisible = false, blobRunning = false;
+const sm = { px: 0, py: 0, rx: 0, ry: 0 };
+new IntersectionObserver(([e]) => {
+  heroVisible = e.isIntersecting;
+  if (heroVisible && !blobRunning) { blobRunning = true; requestAnimationFrame(blobStep); }
+}).observe(blobBox);
+
+// ── Research sheet ──
+const sci = $("#sci");
+$$("[data-sci]").forEach((b) => b.addEventListener("click", () => {
+  sci.showModal();
+  const n = b.dataset.sci, body = sci.querySelector(".sheet-body");
+  body.scrollTop = 0;
+  if (n) { const li = $("#ref" + n); setTimeout(() => { li.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); li.classList.remove("hl"); void li.offsetWidth; li.classList.add("hl"); }, 350); }
+}));
+$$("[data-sci-close]").forEach((b) => b.onclick = () => sci.close());
+sci.addEventListener("click", (e) => { if (e.target === sci) sci.close(); });
+sci.querySelectorAll("sup a").forEach((a) => a.onclick = (e) => {
+  e.preventDefault();
+  const li = $(a.getAttribute("href"));
+  li.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  li.classList.remove("hl"); void li.offsetWidth; li.classList.add("hl");
+});
+
+// ── Small touches: magnetic buttons, card spotlight, counting stats ──
+if (!reduced && matchMedia("(hover: hover)").matches) {
+  $$(".cta .btn, .price-card .btn, #tryBtn2").forEach((el) => {
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      // Small, clamped pull so neighbours never touch (gap is 12px)
+      const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+      el.style.translate = `${clamp((e.clientX - r.left - r.width / 2) * 0.06, 4)}px ${clamp((e.clientY - r.top - r.height / 2) * 0.1, 3)}px`;
+    });
+    el.addEventListener("pointerleave", () => el.style.translate = "");
+  });
+  $$(".card, .stat").forEach((el) => el.addEventListener("pointermove", (e) => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", e.clientX - r.left + "px"); el.style.setProperty("--my", e.clientY - r.top + "px");
+  }));
+}
+function countUp(el) {
+  const to = +el.dataset.count, t0 = performance.now(), dur = reduced ? 0 : 1100;
+  (function f(t) { const p = dur ? Math.min(1, (t - t0) / dur) : 1; el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); })(t0);
+}
+$("#bigStreak").onclick = () => { bumpStreak(); unlockAudio(); boop(300); };
+
+// ── Menu bar ⇄ dynamic island ──
+const bar = $(".menubar");
+let island = false;
+function sizeIsland() {
+  let w = 16 + 18; // side padding + breathing room before the eye
+  for (const c of bar.children) if (!c.matches(".mb-collapse, .mb-spacer")) w += c.offsetWidth + 2;
+  bar.style.setProperty("--iw", Math.min(w, innerWidth - 20) + "px");
+}
+function onScroll() {
+  const on = island ? scrollY > 30 : scrollY > 80; // hysteresis so it doesn't flicker at the threshold
+  if (on === island) return;
+  island = on;
+  closePopover();
+  bar.classList.toggle("island", on);
+  document.body.classList.toggle("has-island", on);
+}
+sizeIsland();
+document.fonts?.ready.then(sizeIsland);
+addEventListener("resize", sizeIsland);
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+const io = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add("in");
+  e.target.querySelectorAll("[data-count]").forEach(countUp);
+  io.unobserve(e.target);
+}), { threshold: 0.12 });
+$$(".reveal").forEach((el) => io.observe(el));
+</script>
+</body>
+</html>

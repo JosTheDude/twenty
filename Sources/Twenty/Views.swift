@@ -46,12 +46,14 @@ struct MenuView: View {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.breakEnds != nil ? "On a break"
+                         : model.sleepEnds != nil ? "Sleeping · resumes in"
                          : model.paused ? "Paused"
                          : model.waiting ? "Break waits until your call or video ends"
                          : "Next break in")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    Text(model.waiting ? "Busy" : clock(model.remaining))
+                    Text(model.sleepEnds.map { clock($0.timeIntervalSinceNow) }
+                         ?? (model.waiting ? "Busy" : clock(model.remaining)))
                         .font(.system(size: 34, weight: .medium, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(model.paused ? .secondary : .primary)
@@ -59,7 +61,9 @@ struct MenuView: View {
             }
 
             HStack(spacing: 8) {
-                Button(model.paused ? "Resume" : "Pause") { model.togglePause() }
+                Button(model.sleepEnds != nil ? "Wake now" : model.paused ? "Resume" : "Pause") {
+                    if model.sleepEnds != nil { model.wakeUp() } else { model.togglePause() }
+                }
                     .frame(maxWidth: .infinity)
                     .modifier(HoverLift())
                 Button("Break now") { model.startBreak() }
@@ -68,6 +72,17 @@ struct MenuView: View {
                     .modifier(HoverLift())
             }
             .controlSize(.large)
+
+            Menu {
+                ForEach([15, 30, 60, 120], id: \.self) { minutes in
+                    Button(minutes < 60 ? "\(minutes) minutes" : "\(minutes / 60) hour\(minutes == 60 ? "" : "s")") {
+                        model.sleep(for: TimeInterval(minutes))
+                    }
+                }
+            } label: {
+                Label(model.sleepEnds != nil ? "Change sleep duration" : "Sleep for…", systemImage: "moon.zzz")
+            }
+            .help("Silence reminders for a while, then start a fresh break interval. Your streak stays intact.")
 
             HStack {
                 Label {

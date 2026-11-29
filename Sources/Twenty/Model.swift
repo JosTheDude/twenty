@@ -7,10 +7,13 @@ final class Model: ObservableObject {
     @Published private(set) var nextBreak = Date()
     @Published private(set) var breakEnds: Date?
     @Published private(set) var paused = false
+    @Published private(set) var sleepEnds: Date?
     @Published private(set) var waiting = false // break is due, but you're in a call
     private var pausedLeft: TimeInterval = 0
     private var intervalStart = Date()
     private var timer: Timer?
+    private var sleepTimer: Timer?
+    private var screenAsleep = false
     private var warnTimer: Timer?
     private var glowTimer: Timer?
     private var overlays: [NSWindow] = []
@@ -31,6 +34,7 @@ final class Model: ObservableObject {
             forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
+                self?.screenAsleep = true
                 self?.closeBreak()
                 self?.stopTimers()
             }
@@ -40,9 +44,14 @@ final class Model: ObservableObject {
             forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, !self.paused else { return }
+                guard let self else { return }
+                self.screenAsleep = false
                 self.closeBreak()
-                self.restart()
+                if let ends = self.sleepEnds, ends <= Date() {
+                    self.wakeUp()
+                } else {
+                    self.restart()
+                }
             }
         }
     }
@@ -51,7 +60,27 @@ final class Model: ObservableObject {
     var remaining: TimeInterval { paused ? pausedLeft : max(0, nextBreak.timeIntervalSinceNow) }
 
     func restart() {
-        if !paused && breakEnds == nil { schedule(in: workInterval) }
+        if !paused && sleepEnds == nil && !screenAsleep && breakEnds == nil { schedule(in: workInterval) }
+    }
+
+    func sleep(for minutes: TimeInterval) {
+        closeBreak()
+        stopTimers()
+        cancelSleep()
+        paused = false
+        sleepEnds = Date().addingTimeInterval(minutes * 60)
+        sleepTimer = fire(after: minutes * 60) { $0.wakeUp() }
+    }
+
+    func wakeUp() {
+        cancelSleep()
+        restart()
+    }
+
+    private func cancelSleep() {
+        sleepTimer?.invalidate()
+        sleepTimer = nil
+        sleepEnds = nil
     }
 
     func togglePause() {
@@ -59,7 +88,8 @@ final class Model: ObservableObject {
             paused = false
             schedule(in: pausedLeft)
         } else {
-            pausedLeft = breakEnds != nil ? workInterval : remaining
+            pausedLeft = breakEnds != nil || sleepEnds != nil ? workInterval : remaining
+            cancelSleep()
             closeBreak()
             stopTimers()
             paused = true
@@ -67,6 +97,7 @@ final class Model: ObservableObject {
     }
 
     func startBreak(quiet: Bool = false) {
+        cancelSleep()
         stopTimers()
         paused = false
         let length = defaults.double(forKey: Key.rest)

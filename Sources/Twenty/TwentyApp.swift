@@ -6,7 +6,9 @@ enum Key {
     static let chime = "chime", holdInCalls = "holdInCalls", video = "whileVideoPlays", streak = "streak", best = "bestStreak"
 }
 
+#if !TESTING
 @main
+#endif
 struct TwentyApp: App {
     @StateObject private var model = Model()
 
@@ -14,7 +16,7 @@ struct TwentyApp: App {
         MenuBarExtra {
             MenuView(model: model)
         } label: {
-            Image(nsImage: menuBarIcon(paused: model.paused))
+            Image(nsImage: menuBarIcon(paused: model.paused || model.sleepEnds != nil))
         }
         .menuBarExtraStyle(.window)
 

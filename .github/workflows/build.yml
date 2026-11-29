@@ -24,3 +24,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" build/*.zip --generate-notes
+      - name: Update Homebrew cask
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAP_KEY: ${{ secrets.HOMEBREW_TAP_KEY }}
+        run: |
+          if [ -z "$TAP_KEY" ]; then echo "HOMEBREW_TAP_KEY not set, skipping"; exit 0; fi
+          echo "$TAP_KEY" > "$RUNNER_TEMP/tap_key" && chmod 600 "$RUNNER_TEMP/tap_key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/tap_key -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 git@github.com:JosTheDude/homebrew-tap.git "$RUNNER_TEMP/tap"
+          ./scripts/cask.sh > "$RUNNER_TEMP/tap/Casks/twenty.rb"
+          cd "$RUNNER_TEMP/tap"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -am "twenty ${GITHUB_REF_NAME#v}" && git push

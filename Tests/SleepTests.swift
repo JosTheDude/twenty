@@ -13,6 +13,9 @@ struct SleepTests {
         defaults.set(7, forKey: Key.streak)
         defer { defaults.removePersistentDomain(forName: Bundle.main.bundleIdentifier!) }
 
+        assert(Updates.isNewer("1.10.0", than: "1.9.0") && Updates.isNewer("2.0", than: "1.5.0"))
+        assert(!Updates.isNewer("1.5.0", than: "1.5.0") && !Updates.isNewer("1.4.9", than: "1.5.0"))
+
         let model = Model()
         func runTimers() { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
         func screen(_ name: Notification.Name) {

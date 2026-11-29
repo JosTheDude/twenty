@@ -37,6 +37,8 @@ func clock(_ t: TimeInterval) -> String {
 
 struct MenuView: View {
     @ObservedObject var model: Model
+    @ObservedObject var updates: Updates
+    @State private var copied = false
     @AppStorage(Key.streak) private var streak = 0
     @AppStorage(Key.best) private var best = 0
     @Environment(\.openSettings) private var openSettings
@@ -100,6 +102,19 @@ struct MenuView: View {
             .font(.subheadline)
             .monospacedDigit()
 
+            if let version = updates.latest {
+                Button {
+                    updates.install()
+                    copied = Updates.viaHomebrew
+                } label: {
+                    Label(copied ? "Copied brew upgrade --cask twenty" : "Twenty \(version) is available", systemImage: "arrow.down.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .font(.subheadline)
+                .foregroundStyle(Color.accentColor)
+                .help(Updates.viaHomebrew ? "Copies the Homebrew command to run in Terminal." : "Opens the release page.")
+            }
+
             Divider()
 
             HStack {
@@ -121,6 +136,8 @@ struct MenuView: View {
 
 struct SettingsView: View {
     @ObservedObject var model: Model
+    @ObservedObject var updates: Updates
+    @AppStorage(Key.checkUpdates) private var checkUpdates = true
     @AppStorage(Key.work) private var work = 20.0
     @AppStorage(Key.rest) private var rest = 20.0
     @AppStorage(Key.snooze) private var snooze = 5.0
@@ -209,8 +226,16 @@ struct SettingsView: View {
                     }
             }
 
-            Section("About") {
+            Section {
                 LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "?") (\(Bundle.main.infoDictionary?["CFBundleVersion"] ?? "?"))")
+                Toggle("Check for updates", isOn: $checkUpdates)
+                    .disabled(managed(Key.checkUpdates))
+                    .onChange(of: checkUpdates) { updates.check() }
+            } header: {
+                Text("About")
+            } footer: {
+                Text("Once a day, Twenty asks GitHub for the latest version number. No settings or usage data are sent.")
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

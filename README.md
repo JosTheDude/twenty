@@ -23,10 +23,21 @@ Every 20 minutes, look at something 20 feet away for 20 seconds.</p>
 - **Streaks.** Each break you finish adds one to your streak. Skipping a break resets it.
 - **Sleep while you focus.** Use the arrow beside **Pause** to sleep for 15 minutes, 30 minutes, 1 hour, or 2 hours without reminders, sounds, or edge glow. Twenty resumes with a fresh break interval automatically, even if your screen sleeps in between. Choose **Wake now** to resume early. Your streak stays intact; clicking **Pause** still waits for you to resume manually.
 - **Smart reset.** No breaks while your screen is off or nobody has touched the keyboard or mouse all interval, so streaks only count real breaks. After your screen wakes, the timer starts a fresh interval.
-- **Lightweight.** No dependencies, no Dock icon, no network access. It uses one-shot timers, so it does nothing between breaks.
+- **Lightweight.** No dependencies and no Dock icon. It uses one-shot timers, so it does nothing between breaks.
+- **Tells you about updates.** Once a day it asks GitHub for the latest version and shows a link in the menu when a new one is out. That is its only network request, and you can turn it off.
 - **Manageable.** Every setting can be set or locked with a configuration profile.
 
 ## Install
+
+With [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask josthedude/tap/twenty
+```
+
+Update later with `brew upgrade --cask twenty`.
+
+Or install by hand:
 
 1. Download `Twenty-<version>.zip` from the [latest release](https://github.com/JosTheDude/twenty/releases/latest) and unzip it.
 2. Move `Twenty.app` to `/Applications`.
@@ -54,6 +65,7 @@ Open the menu bar icon and choose **Settings…**
 | Chime when a break ends | `chime` | On | |
 | Hold breaks during calls | `holdInCalls` | On | |
 | While video plays | `whileVideoPlays` | quiet | `break`, `quiet` (countdown pill, no overlay), `hold` |
+| Check for updates | `checkForUpdates` | On | |
 | Open at login | | Off | |
 
 ## Deploying to a fleet
@@ -97,6 +109,7 @@ build/Twenty.app/Contents/MacOS/Twenty -workMinutes 0.1 -breakSeconds 5 -warnSec
 | `Sources/Twenty/` | The app: entry point, break scheduling, call detection and views |
 | `Resources/` | `Info.plist` and the app icon |
 | `scripts/build.sh` | Builds, signs and zips the app |
+| `scripts/cask.sh` | Prints the Homebrew cask for the built zip |
 | `scripts/icon.swift` | Draws the app icon. Run `swift scripts/icon.swift` to regenerate `Resources/AppIcon.icns` |
 
 ### Releasing
@@ -107,7 +120,7 @@ Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-GitHub Actions builds the app and publishes the zip to a new release.
+GitHub Actions builds the app, publishes the zip to a new release, and updates the cask in [JosTheDude/homebrew-tap](https://github.com/JosTheDude/homebrew-tap). The cask step pushes with a deploy key: the public half is a write-enabled deploy key on the tap repo, the private half is this repo's `HOMEBREW_TAP_KEY` secret. Without the secret, the step is skipped.
 
 ## Security
 
